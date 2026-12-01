@@ -56,5 +56,8 @@ class TrainOccupancyServiceTest {
         assertTrue(service.publishSnapshot(1, Map.of(train, Set.of("A"))));
         service.clearAfterConfirmedRemoval(train);
         assertTrue(manager.ownerOfSection("A").isEmpty());
+        manager.register(new RouteDefinition("route", Set.of("B"), Set.of()));
+        assertEquals(TrainOccupancyService.RequestResult.TRAIN_NOT_PRESENT,
+                service.requestRoute("route", train, 1));
     }
 }
