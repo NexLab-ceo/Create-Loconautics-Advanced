@@ -62,6 +62,10 @@ public final class TrainOccupancyService {
 
     /** Explicitly call only after the train registry confirms removal/cleanup. */
     public synchronized void clearAfterConfirmedRemoval(UUID trainId) {
-        reservations.releaseAll(Objects.requireNonNull(trainId, "trainId"));
+        UUID removed = Objects.requireNonNull(trainId, "trainId");
+        reservations.releaseAll(removed);
+        java.util.HashSet<UUID> remaining = new java.util.HashSet<>(knownTrains);
+        remaining.remove(removed);
+        knownTrains = Set.copyOf(remaining);
     }
 }
