@@ -28,18 +28,44 @@ neoForge {
         }
     }
 }
+
+// ModDevGradle augments its standard test runtime with the complete game
+// development classpath. The route-safety core has no Minecraft dependencies,
+// so run its JUnit suite on an isolated source set to avoid resolving optional
+// Create integrations (JEI, Registrate, FTB, etc.) just to test plain Java.
+sourceSets {
+    interlockingTest {
+        java.srcDir 'src/test/java'
+        resources.srcDir 'src/test/resources'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    interlockingTestImplementation.extendsFrom(testImplementation)
+    interlockingTestRuntimeOnly.extendsFrom(testRuntimeOnly)
+}
 dependencies {
-    // Keep the reservation core independently testable. Create is a required
-    // runtime mod (declared in neoforge.mods.toml); add compile APIs only when
-    // the in-game integration layer starts using them.
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    interlockingTestImplementation platform('org.junit:junit-bom:5.11.4')
+    interlockingTestImplementation 'org.junit.jupiter:junit-jupiter'
+}
+tasks.register('interlockingTest', Test) {
+    description = 'Runs isolated unit tests for the Java-only interlocking core.'
+    group = 'verification'
+    testClassesDirs = sourceSets.interlockingTest.output.classesDirs
+    classpath = sourceSets.interlockingTest.runtimeClasspath
+    useJUnitPlatform()
+}
+tasks.named('test') {
+    enabled = false
+}
+tasks.named('check') {
+    dependsOn tasks.named('interlockingTest')
 }
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-}
-tasks.withType(Test).configureEach {
-    useJUnitPlatform()
 }
 processResources {
     def replaceProperties = [
