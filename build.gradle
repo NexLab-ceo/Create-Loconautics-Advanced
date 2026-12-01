@@ -9,10 +9,6 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
     withSourcesJar()
 }
-repositories {
-    maven { url = 'https://maven.createmod.net' }
-    maven { url = 'https://maven.neoforged.net/releases' }
-}
 neoForge {
     version = neo_version
     runs {
@@ -33,7 +29,9 @@ neoForge {
     }
 }
 dependencies {
-    implementation "com.simibubi.create:create-${minecraft_version}:6.0.10-280:slim"
+    // Keep the reservation core independently testable. Create is a required
+    // runtime mod (declared in neoforge.mods.toml); add compile APIs only when
+    // the in-game integration layer starts using them.
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
 }
