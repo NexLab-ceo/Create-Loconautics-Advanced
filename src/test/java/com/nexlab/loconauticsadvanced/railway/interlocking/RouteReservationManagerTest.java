@@ -59,8 +59,7 @@ class RouteReservationManagerTest {
         manager.reserve("platform_to_siding", trainA);
         assertTrue(manager.release("main_to_platform", trainA));
         assertEquals(trainA, manager.ownerOfSection("B").orElseThrow());
-        assertEquals(RouteReservationManager.Result.SECTION_OCCUPIED,
-                manager.reserve("main_to_platform", trainB));
+        assertEquals(RouteReservationManager.Result.SECTION_OCCUPIED, manager.reserve("main_to_platform", trainB));
     }
 
     @Test void physicalOccupancyIsNotClearedByRouteRelease() {
@@ -69,6 +68,29 @@ class RouteReservationManagerTest {
         manager.release("main_to_platform", trainA);
         assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
         assertFalse(manager.occupySection("A", trainB));
+    }
+
+    @Test void occupancySnapshotMovesTrainAtomically() {
+        assertTrue(manager.updateTrainOccupancy(trainA, Set.of("A", "B")));
+        assertTrue(manager.updateTrainOccupancy(trainA, Set.of("B", "C")));
+        assertTrue(manager.ownerOfSection("A").isEmpty());
+        assertEquals(trainA, manager.ownerOfSection("B").orElseThrow());
+        assertEquals(trainA, manager.ownerOfSection("C").orElseThrow());
+    }
+
+    @Test void conflictingOccupancySnapshotChangesNothing() {
+        assertTrue(manager.updateTrainOccupancy(trainA, Set.of("A", "B")));
+        assertTrue(manager.updateTrainOccupancy(trainB, Set.of("Z")));
+        assertFalse(manager.updateTrainOccupancy(trainB, Set.of("Z", "B")));
+        assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
+        assertEquals(trainA, manager.ownerOfSection("B").orElseThrow());
+        assertEquals(trainB, manager.ownerOfSection("Z").orElseThrow());
+    }
+
+    @Test void occupancySnapshotCannotEnterAnotherTrainsReservedSection() {
+        manager.reserve("main_to_platform", trainA);
+        assertFalse(manager.updateTrainOccupancy(trainB, Set.of("A")));
+        assertTrue(manager.ownerOfSection("A").orElseThrow().equals(trainA));
     }
 
     @Test void routeCannotBeReconfiguredWhileReserved() {
