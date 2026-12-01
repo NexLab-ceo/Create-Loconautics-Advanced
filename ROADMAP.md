@@ -13,6 +13,8 @@
 - [x] Find deterministic candidate paths between selected signal sides.
 - [x] Discover deterministic entry-to-exit candidate paths from selected Create signal sides.
 - [x] Derive alternative branch sections for every traversed junction as switch-lock candidates.
+- [x] Discover an in-memory route catalog for reachable signal-side pairs.
+- [x] Derive symmetric route conflicts for incompatible traversals of the same junction.
 - [ ] Persist route definitions and reserve graph paths between selected entry and exit signals.
 - [ ] Add persistent interlocking controller block.
 - [ ] Add route setup and status screen.
