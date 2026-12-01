@@ -21,12 +21,12 @@ class RailwayRouteCatalogTest {
                 new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false),
                 new CreateRailwayGraphSnapshotReader.Edge("D-B", "D", "B", true),
                 new CreateRailwayGraphSnapshotReader.Edge("B-C", "B", "C", false),
-                new CreateRailwayGraphSnapshotReader.Edge("D-E", "D", "E", false),
+                new CreateRailwayGraphSnapshotReader.Edge("D-E", "E", "D", false),
                 new CreateRailwayGraphSnapshotReader.Edge("C-Y", "C", "Y", false));
         var signals = List.of(
                 new CreateRailwayGraphSnapshotReader.Signal(westEntry, "X-A", "X", "A", 1,
                         Set.of("1,0,0"), Set.of(), "ENTRY_SIGNAL", "ENTRY_SIGNAL"),
-                new CreateRailwayGraphSnapshotReader.Signal(southEntry, "D-E", "D", "E", 1,
+                new CreateRailwayGraphSnapshotReader.Signal(southEntry, "D-E", "E", "D", 1,
                         Set.of("2,0,0"), Set.of(), "ENTRY_SIGNAL", "ENTRY_SIGNAL"),
                 new CreateRailwayGraphSnapshotReader.Signal(eastExit, "C-Y", "C", "Y", 1,
                         Set.of(), Set.of("3,0,0"), "ENTRY_SIGNAL", "ENTRY_SIGNAL"));
