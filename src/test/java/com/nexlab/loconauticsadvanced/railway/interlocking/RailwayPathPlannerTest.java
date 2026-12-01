@@ -48,7 +48,8 @@ class RailwayPathPlannerTest {
                 exitId, "Y-Z", "Y", "Z", 1.0, Set.of(), Set.of("9,0,0"), "ENTRY_SIGNAL", "ENTRY_SIGNAL");
         var graph = new CreateRailwayGraphSnapshotReader.Graph(
                 graphId, Set.of("A", "B", "Y", "Z"),
-                List.of(new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false),\n                        new CreateRailwayGraphSnapshotReader.Edge("Y-Z", "Y", "Z", false)),
+                List.of(new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false),
+                        new CreateRailwayGraphSnapshotReader.Edge("Y-Z", "Y", "Z", false)),
                 List.of(entry, exit));
         var snapshot = new CreateRailwayGraphSnapshotReader.Snapshot(List.of(graph));
 
