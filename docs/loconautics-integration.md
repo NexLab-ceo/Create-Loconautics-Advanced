@@ -26,12 +26,25 @@ against Loconautics' internal classes, which are not a stable public API.
 - Track-edge section keys are based on dimension and both endpoint coordinates,
   sorted so travel direction does not affect identity.
 
+## Create railway graph adapter
+
+A second read-only adapter now inspects Create's server-side
+`GlobalRailwayManager.trackNetworks`. For each graph it extracts node keys,
+unique undirected track-edge sections, curved-edge metadata, and signal
+boundaries (signal UUID, host edge, position, block-entity positions on each
+side, and each side's signal type).
+
+The adapter returns an immutable snapshot or no snapshot at all. It does not
+write to Create's graph, signal groups, or signal states. The adapter is
+currently a discovery primitive; it is not yet wired into route construction
+or signal control.
+
 ## Current limitations
 
-This is the first runtime occupancy bridge, not yet a full route interlocking
-implementation. It tracks the edge currently under each leading/trailing
-travelling point; route topology discovery, junction path reservations,
-switch locking, signal integration and persistence remain future work.
+This is still not a playable route interlocking implementation. The graph
+snapshot is not yet used to discover entry-to-exit paths, determine switch
+conflicts, reserve routes, or command signals. Those stages require graph
+path algorithms, persistent route definitions, and in-game validation.
 
 The adapter is intentionally fail-closed. A Loconautics internal API change
 may temporarily stop snapshots and therefore deny route requests rather than
