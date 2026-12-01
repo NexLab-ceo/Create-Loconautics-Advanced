@@ -44,6 +44,23 @@ class RouteReservationManagerTest {
         assertEquals(RouteReservationManager.Result.ALREADY_OWNED, manager.reserve("main_to_platform", trainA));
     }
 
+    @Test void releasingOneOfTwoSameTrainRoutesKeepsSharedSectionLocked() {
+        manager.reserve("main_to_platform", trainA);
+        manager.reserve("platform_to_siding", trainA);
+        assertTrue(manager.release("main_to_platform", trainA));
+        assertEquals(trainA, manager.ownerOfSection("B").orElseThrow());
+        assertEquals(RouteReservationManager.Result.SECTION_OCCUPIED,
+                manager.reserve("main_to_platform", trainB));
+    }
+
+    @Test void physicalOccupancyIsNotClearedByRouteRelease() {
+        manager.occupySection("A", trainA);
+        manager.reserve("main_to_platform", trainA);
+        manager.release("main_to_platform", trainA);
+        assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
+        assertFalse(manager.occupySection("A", trainB));
+    }
+
     @Test void anotherTrainCannotReleaseReservation() {
         manager.reserve("main_to_platform", trainA);
         assertFalse(manager.release("main_to_platform", trainB));
