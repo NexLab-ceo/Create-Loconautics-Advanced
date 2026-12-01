@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,8 +17,8 @@ import java.util.UUID;
 /**
  * Builds deterministic candidate paths between selected Create signal sides.
  *
- * This class does not reserve a route or change signal aspects. Candidates
- * must pass the later Create travel-direction and switch-lock validation.
+ * The planner is read-only. Junction traversal metadata identifies alternative
+ * branches that a later switch-locking layer must protect before a route is granted.
  */
 public final class RailwayPathPlanner {
     private RailwayPathPlanner() {}
@@ -29,7 +30,8 @@ public final class RailwayPathPlanner {
             boolean entryFirstSide,
             UUID exitSignalId,
             boolean exitFirstSide) {
-        if (snapshot == null || graphId == null || entrySignalId == null || exitSignalId == null) {
+        if (snapshot == null || graphId == null || entrySignalId == null || exitSignalId == null
+                || entrySignalId.equals(exitSignalId)) {
             return Optional.empty();
         }
 
@@ -41,10 +43,22 @@ public final class RailwayPathPlanner {
         CreateRailwayGraphSnapshotReader.Signal entry = findSignal(graph, entrySignalId);
         CreateRailwayGraphSnapshotReader.Signal exit = findSignal(graph, exitSignalId);
         if (entry == null || exit == null) return Optional.empty();
-        Set<String> graphSections = graph.edges().stream()
-                .map(CreateRailwayGraphSnapshotReader.Edge::sectionId)
-                .collect(java.util.stream.Collectors.toSet());
-        if (!graphSections.contains(entry.sectionId()) || !graphSections.contains(exit.sectionId())) {
+
+        Map<String, CreateRailwayGraphSnapshotReader.Edge> edgesById = new HashMap<>();
+        Map<String, List<CreateRailwayGraphSnapshotReader.Edge>> adjacency = new HashMap<>();
+        for (CreateRailwayGraphSnapshotReader.Edge edge : graph.edges()) {
+            if (edge == null || edge.sectionId() == null || edge.firstNode() == null
+                    || edge.secondNode() == null || edge.firstNode().equals(edge.secondNode())
+                    || edgesById.putIfAbsent(edge.sectionId(), edge) != null) {
+                return Optional.empty();
+            }
+            adjacency.computeIfAbsent(edge.firstNode(), ignored -> new ArrayList<>()).add(edge);
+            adjacency.computeIfAbsent(edge.secondNode(), ignored -> new ArrayList<>()).add(edge);
+        }
+        adjacency.values().forEach(edges -> edges.sort(Comparator.comparing(
+                CreateRailwayGraphSnapshotReader.Edge::sectionId)));
+
+        if (!edgesById.containsKey(entry.sectionId()) || !edgesById.containsKey(exit.sectionId())) {
             return Optional.empty();
         }
         if (sideBlocks(entry, entryFirstSide).isEmpty()
@@ -52,16 +66,10 @@ public final class RailwayPathPlanner {
 
         String start = sideNode(entry, entryFirstSide);
         String target = sideNode(exit, exitFirstSide);
-        if (start == null || target == null || !graph.nodes().contains(start)
-                || !graph.nodes().contains(target)) return Optional.empty();
-
-        Map<String, List<CreateRailwayGraphSnapshotReader.Edge>> adjacency = new HashMap<>();
-        for (CreateRailwayGraphSnapshotReader.Edge edge : graph.edges()) {
-            adjacency.computeIfAbsent(edge.firstNode(), ignored -> new ArrayList<>()).add(edge);
-            adjacency.computeIfAbsent(edge.secondNode(), ignored -> new ArrayList<>()).add(edge);
+        if (start == null || target == null || start.equals(target)
+                || !graph.nodes().contains(start) || !graph.nodes().contains(target)) {
+            return Optional.empty();
         }
-        adjacency.values().forEach(edges -> edges.sort(Comparator.comparing(
-                CreateRailwayGraphSnapshotReader.Edge::sectionId)));
 
         ArrayDeque<String> queue = new ArrayDeque<>();
         Map<String, Previous> previous = new HashMap<>();
@@ -99,13 +107,24 @@ public final class RailwayPathPlanner {
         pathEdges.stream().map(CreateRailwayGraphSnapshotReader.Edge::sectionId).forEach(sections::add);
         sections.add(exit.sectionId());
 
-        Set<String> junctions = new HashSet<>();
-        for (String node : pathNodes) {
-            if (adjacency.getOrDefault(node, List.of()).size() > 2) junctions.add(node);
+        List<JunctionTraversal> junctions = new ArrayList<>();
+        for (int i = 1; i < pathNodes.size() - 1; i++) {
+            String node = pathNodes.get(i);
+            List<CreateRailwayGraphSnapshotReader.Edge> incident = adjacency.getOrDefault(node, List.of());
+            if (incident.size() <= 2) continue;
+            String incoming = pathEdges.get(i - 1).sectionId();
+            String outgoing = pathEdges.get(i).sectionId();
+            Set<String> alternatives = new LinkedHashSet<>();
+            for (CreateRailwayGraphSnapshotReader.Edge edge : incident) {
+                if (!edge.sectionId().equals(incoming) && !edge.sectionId().equals(outgoing)) {
+                    alternatives.add(edge.sectionId());
+                }
+            }
+            junctions.add(new JunctionTraversal(node, incoming, outgoing, Set.copyOf(alternatives)));
         }
+
         return Optional.of(new CandidatePath(graphId, entrySignalId, exitSignalId,
-                List.copyOf(new java.util.LinkedHashSet<>(sections)),
-                List.copyOf(pathNodes), Set.copyOf(junctions)));
+                List.copyOf(new LinkedHashSet<>(sections)), List.copyOf(pathNodes), List.copyOf(junctions)));
     }
 
     private static CreateRailwayGraphSnapshotReader.Signal findSignal(
@@ -113,20 +132,31 @@ public final class RailwayPathPlanner {
         return graph.signals().stream().filter(signal -> id.equals(signal.id())).findFirst().orElse(null);
     }
 
-    /*
-     * Create's SignalBoundary.isPrimary(node) is true for edgeLocation.second.
-     * Couple.getFirst() stores the primary side, hence firstSide maps to secondNode.
-     */
     private static Set<String> sideBlocks(CreateRailwayGraphSnapshotReader.Signal signal, boolean firstSide) {
         return firstSide ? signal.firstSideBlocks() : signal.secondSideBlocks();
     }
 
     private static String sideNode(CreateRailwayGraphSnapshotReader.Signal signal, boolean firstSide) {
+        // Create stores the primary signal side against edgeLocation.second.
         return firstSide ? signal.secondNode() : signal.firstNode();
     }
 
     private record Previous(String node, CreateRailwayGraphSnapshotReader.Edge edge) {}
 
+    public record JunctionTraversal(String node, String incomingSection, String outgoingSection,
+                                    Set<String> alternativeSections) {
+        public JunctionTraversal {
+            alternativeSections = Set.copyOf(alternativeSections);
+        }
+    }
+
     public record CandidatePath(UUID graphId, UUID entrySignalId, UUID exitSignalId,
-                                List<String> sections, List<String> nodes, Set<String> junctionNodes) {}
+                                List<String> sections, List<String> nodes,
+                                List<JunctionTraversal> junctionTraversals) {
+        public CandidatePath {
+            sections = List.copyOf(sections);
+            nodes = List.copyOf(nodes);
+            junctionTraversals = List.copyOf(junctionTraversals);
+        }
+    }
 }
