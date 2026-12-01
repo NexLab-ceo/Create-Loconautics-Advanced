@@ -19,11 +19,21 @@ class TrainOccupancyServiceTest {
         RouteReservationManager manager = new RouteReservationManager();
         manager.register(new RouteDefinition("route", Set.of("A"), Set.of()));
         TrainOccupancyService service = new TrainOccupancyService(manager, 5);
-        assertTrue(service.publishSnapshot(10, Map.of()));
+        UUID train = UUID.randomUUID();
+        assertTrue(service.publishSnapshot(10, Map.of(train, Set.of("X"))));
         assertEquals(TrainOccupancyService.RequestResult.RESERVED,
-                service.requestRoute("route", UUID.randomUUID(), 15));
+                service.requestRoute("route", train, 15));
         assertEquals(TrainOccupancyService.RequestResult.OCCUPANCY_STALE,
-                service.requestRoute("route", UUID.randomUUID(), 16));
+                service.requestRoute("route", train, 16));
+    }
+
+    @Test void unknownTrainCannotRequestRouteFromFreshSnapshot() {
+        RouteReservationManager manager = new RouteReservationManager();
+        manager.register(new RouteDefinition("route", Set.of("A"), Set.of()));
+        TrainOccupancyService service = new TrainOccupancyService(manager, 5);
+        assertTrue(service.publishSnapshot(10, Map.of()));
+        assertEquals(TrainOccupancyService.RequestResult.TRAIN_NOT_PRESENT,
+                service.requestRoute("route", UUID.randomUUID(), 10));
     }
 
     @Test void failedSnapshotDoesNotAdvanceFreshnessOrClearOldOccupancy() {
