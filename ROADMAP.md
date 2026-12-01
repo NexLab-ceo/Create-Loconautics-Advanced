@@ -11,8 +11,9 @@
 - [x] Isolated JUnit tests for the Java-only safety core.
 - [x] Read Create railway graph nodes, unique track edges, and signal boundaries through a fail-closed adapter.
 - [x] Find deterministic candidate paths between selected signal sides.
-- [ ] Discover and persist route definitions from the Create railway graph.
-- [ ] Reserve graph paths between selected entry and exit signals.
+- [x] Discover deterministic entry-to-exit candidate paths from selected Create signal sides.
+- [x] Derive alternative branch sections for every traversed junction as switch-lock candidates.
+- [ ] Persist route definitions and reserve graph paths between selected entry and exit signals.
 - [ ] Add persistent interlocking controller block.
 - [ ] Add route setup and status screen.
 - [ ] Add in-world route status feedback.
