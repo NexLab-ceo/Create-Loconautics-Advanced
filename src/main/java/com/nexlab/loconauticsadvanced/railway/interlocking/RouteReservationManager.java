@@ -18,7 +18,8 @@ public final class RouteReservationManager {
 
     private final Map<String, RouteDefinition> routes = new HashMap<>();
     private final Map<String, UUID> routeOwners = new HashMap<>();
-    private final Map<String, UUID> sectionOwners = new HashMap<>();
+    private final Map<String, UUID> physicalOccupants = new HashMap<>();
+    private final Map<String, Set<String>> sectionReservations = new HashMap<>();
 
     public synchronized void register(RouteDefinition route) {
         Objects.requireNonNull(route, "route");
@@ -46,12 +47,18 @@ public final class RouteReservationManager {
             if (owner != null && !trainId.equals(owner)) return Result.ROUTE_CONFLICT;
         }
         for (String section : route.sections()) {
-            UUID owner = sectionOwners.get(section);
-            if (owner != null && !trainId.equals(owner)) return Result.SECTION_OCCUPIED;
+            UUID occupant = physicalOccupants.get(section);
+            if (occupant != null && !trainId.equals(occupant)) return Result.SECTION_OCCUPIED;
+            for (String reservedRoute : sectionReservations.getOrDefault(section, Set.of())) {
+                UUID owner = routeOwners.get(reservedRoute);
+                if (owner != null && !trainId.equals(owner)) return Result.SECTION_OCCUPIED;
+            }
         }
 
         routeOwners.put(routeId, trainId);
-        route.sections().forEach(section -> sectionOwners.put(section, trainId));
+        for (String section : route.sections()) {
+            sectionReservations.computeIfAbsent(section, ignored -> new HashSet<>()).add(routeId);
+        }
         return Result.RESERVED;
     }
 
@@ -60,25 +67,37 @@ public final class RouteReservationManager {
         Objects.requireNonNull(trainId, "trainId");
         RouteDefinition route = routes.get(routeId);
         if (route == null || !trainId.equals(routeOwners.get(routeId))) return false;
+
         routeOwners.remove(routeId);
-        route.sections().forEach(section -> sectionOwners.remove(section, trainId));
+        for (String section : route.sections()) {
+            Set<String> reservations = sectionReservations.get(section);
+            if (reservations != null) {
+                reservations.remove(routeId);
+                if (reservations.isEmpty()) sectionReservations.remove(section);
+            }
+        }
         return true;
     }
 
-    /** Marks a detected physical occupancy, failing if another train owns it. */
+    /** Marks detected physical occupancy, failing if another train owns the section. */
     public synchronized boolean occupySection(String sectionId, UUID trainId) {
         Objects.requireNonNull(sectionId, "sectionId");
         Objects.requireNonNull(trainId, "trainId");
-        UUID owner = sectionOwners.get(sectionId);
-        if (owner != null && !owner.equals(trainId)) return false;
-        sectionOwners.put(sectionId, trainId);
+        UUID occupant = physicalOccupants.get(sectionId);
+        if (occupant != null && !occupant.equals(trainId)) return false;
+        for (String routeId : sectionReservations.getOrDefault(sectionId, Set.of())) {
+            UUID owner = routeOwners.get(routeId);
+            if (owner != null && !owner.equals(trainId)) return false;
+        }
+        physicalOccupants.put(sectionId, trainId);
         return true;
     }
 
+    /** Clears physical occupancy only; it never removes a route reservation. */
     public synchronized void clearSection(String sectionId, UUID trainId) {
         Objects.requireNonNull(sectionId, "sectionId");
         Objects.requireNonNull(trainId, "trainId");
-        sectionOwners.remove(sectionId, trainId);
+        physicalOccupants.remove(sectionId, trainId);
     }
 
     public synchronized Optional<UUID> ownerOfRoute(String routeId) {
@@ -86,7 +105,16 @@ public final class RouteReservationManager {
     }
 
     public synchronized Optional<UUID> ownerOfSection(String sectionId) {
-        return Optional.ofNullable(sectionOwners.get(sectionId));
+        UUID occupant = physicalOccupants.get(sectionId);
+        if (occupant != null) return Optional.of(occupant);
+        UUID owner = null;
+        for (String routeId : sectionReservations.getOrDefault(sectionId, Set.of())) {
+            UUID routeOwner = routeOwners.get(routeId);
+            if (routeOwner == null) continue;
+            if (owner != null && !owner.equals(routeOwner)) return Optional.empty();
+            owner = routeOwner;
+        }
+        return Optional.ofNullable(owner);
     }
 
     public synchronized void releaseAll(UUID trainId) {
@@ -96,12 +124,13 @@ public final class RouteReservationManager {
             if (trainId.equals(owner)) ownedRoutes.add(route);
         });
         ownedRoutes.forEach(route -> release(route, trainId));
-        sectionOwners.entrySet().removeIf(entry -> trainId.equals(entry.getValue()));
+        physicalOccupants.entrySet().removeIf(entry -> trainId.equals(entry.getValue()));
     }
 
     public synchronized void clear() {
         routeOwners.clear();
-        sectionOwners.clear();
+        physicalOccupants.clear();
+        sectionReservations.clear();
         routes.clear();
     }
 }
