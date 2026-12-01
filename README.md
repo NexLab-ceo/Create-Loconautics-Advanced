@@ -10,19 +10,20 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - Create: Loconautics 0.1.4+
 
 ## First milestone: Advanced Interlocking
-- Atomic route reservation.
-- Conflict-aware route locking.
-- Section occupancy tracking.
-- Same-train reservation reuse.
-- Safe release when a train clears a route.
-- Unit tests for conflicting and concurrent reservations.
+- Atomic route reservation and conflict-aware route locking.
+- Complete train occupancy snapshots from Loconautics' Sable train registry.
+- Track-edge section identifiers derived from Create graph endpoints.
+- Fail-closed behavior when the registry scan fails or becomes stale.
+- Isolated JUnit tests for route and occupancy safety.
 
-This addon extends the existing Create/Loconautics railway graph and signal infrastructure; it does not replace train physics or duplicate existing signals.
+The addon reads the existing Loconautics train registry and Create travelling points. It does not replace train physics or duplicate basic signals.
+
+**Current status:** the Java core and first server-side occupancy bridge are implemented. Route discovery/configuration, junction and switch locking, signal integration, persistence, and in-game blocks/UI are not implemented yet. See [ROADMAP.md](ROADMAP.md) and [docs/loconautics-integration.md](docs/loconautics-integration.md).
 
 ## Build
 Install JDK 21 and Gradle 8.12+, then run:
 ```bash
-gradle build
+gradle clean check build
 ```
 The mod jar is written to `build/libs/`.
 
