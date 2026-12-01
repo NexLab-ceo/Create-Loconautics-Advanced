@@ -104,7 +104,7 @@ public final class CreateRailwayGraphSnapshotReader {
                 Object types = readField(point, "types");
                 Object firstType = invoke(types, "getFirst");
                 Object secondType = invoke(types, "getSecond");
-                result.add(new Signal(id, sectionKey(first, second),
+                result.add(new Signal(id, sectionKey(first, second), first, second,
                         number(readField(point, "position")),
                         Set.copyOf(firstPositions), Set.copyOf(secondPositions),
                         String.valueOf(firstType), String.valueOf(secondType)));
@@ -172,7 +172,7 @@ public final class CreateRailwayGraphSnapshotReader {
     public record Snapshot(List<Graph> graphs) {}
     public record Graph(UUID id, Set<String> nodes, List<Edge> edges, List<Signal> signals) {}
     public record Edge(String sectionId, String firstNode, String secondNode, boolean curved) {}
-    public record Signal(UUID id, String sectionId, double position,
+    public record Signal(UUID id, String sectionId, String firstNode, String secondNode, double position,
                          Set<String> firstSideBlocks, Set<String> secondSideBlocks,
                          String firstSideType, String secondSideType) {}
 }
