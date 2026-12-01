@@ -34,6 +34,16 @@ class RouteReservationManagerTest {
         assertEquals(RouteReservationManager.Result.ROUTE_CONFLICT, manager.reserve("crossing_to_yard", trainB));
     }
 
+    @Test void oneSidedConflictDeclarationStillLocksBothRoutes() {
+        RouteReservationManager oneSided = new RouteReservationManager();
+        oneSided.registerAll(Set.of(
+            new RouteDefinition("route_a", Set.of("A"), Set.of("route_b")),
+            new RouteDefinition("route_b", Set.of("B"), Set.of())
+        ));
+        assertEquals(RouteReservationManager.Result.RESERVED, oneSided.reserve("route_b", trainA));
+        assertEquals(RouteReservationManager.Result.ROUTE_CONFLICT, oneSided.reserve("route_a", trainB));
+    }
+
     @Test void sharedOccupiedSectionIsRejected() {
         manager.reserve("main_to_platform", trainA);
         assertEquals(RouteReservationManager.Result.SECTION_OCCUPIED, manager.reserve("platform_to_siding", trainB));
@@ -59,6 +69,12 @@ class RouteReservationManagerTest {
         manager.release("main_to_platform", trainA);
         assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
         assertFalse(manager.occupySection("A", trainB));
+    }
+
+    @Test void routeCannotBeReconfiguredWhileReserved() {
+        manager.reserve("main_to_platform", trainA);
+        assertThrows(IllegalStateException.class, () ->
+                manager.register(new RouteDefinition("main_to_platform", Set.of("X"), Set.of())));
     }
 
     @Test void anotherTrainCannotReleaseReservation() {
