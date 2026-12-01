@@ -12,12 +12,14 @@ import java.util.UUID;
  */
 public final class TrainOccupancyService {
     public enum RequestResult {
-        RESERVED, ALREADY_OWNED, UNKNOWN_ROUTE, ROUTE_CONFLICT, SECTION_OCCUPIED, OCCUPANCY_STALE
+        RESERVED, ALREADY_OWNED, UNKNOWN_ROUTE, ROUTE_CONFLICT, SECTION_OCCUPIED,
+        OCCUPANCY_STALE, TRAIN_NOT_PRESENT
     }
 
     private final RouteReservationManager reservations;
     private final long maximumSnapshotAgeTicks;
     private long lastSnapshotTick = Long.MIN_VALUE;
+    private Set<UUID> knownTrains = Set.of();
 
     public TrainOccupancyService(RouteReservationManager reservations, long maximumSnapshotAgeTicks) {
         this.reservations = Objects.requireNonNull(reservations, "reservations");
@@ -33,6 +35,7 @@ public final class TrainOccupancyService {
         Objects.requireNonNull(trainSections, "trainSections");
         if (serverTick < 0 || serverTick <= lastSnapshotTick) return false;
         if (!reservations.updateAllTrainOccupancy(trainSections)) return false;
+        knownTrains = Set.copyOf(trainSections.keySet());
         lastSnapshotTick = serverTick;
         return true;
     }
@@ -45,6 +48,9 @@ public final class TrainOccupancyService {
 
     public synchronized RequestResult requestRoute(String routeId, UUID trainId, long serverTick) {
         if (!hasFreshSnapshot(serverTick)) return RequestResult.OCCUPANCY_STALE;
+        if (!knownTrains.contains(Objects.requireNonNull(trainId, "trainId"))) {
+            return RequestResult.TRAIN_NOT_PRESENT;
+        }
         return switch (reservations.reserve(routeId, trainId)) {
             case RESERVED -> RequestResult.RESERVED;
             case ALREADY_OWNED -> RequestResult.ALREADY_OWNED;
