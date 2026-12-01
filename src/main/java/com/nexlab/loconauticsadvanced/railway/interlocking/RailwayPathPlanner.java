@@ -41,6 +41,14 @@ public final class RailwayPathPlanner {
         CreateRailwayGraphSnapshotReader.Signal entry = findSignal(graph, entrySignalId);
         CreateRailwayGraphSnapshotReader.Signal exit = findSignal(graph, exitSignalId);
         if (entry == null || exit == null) return Optional.empty();
+        Set<String> graphSections = graph.edges().stream()
+                .map(CreateRailwayGraphSnapshotReader.Edge::sectionId)
+                .collect(java.util.stream.Collectors.toSet());
+        if (!graphSections.contains(entry.sectionId()) || !graphSections.contains(exit.sectionId())) {
+            return Optional.empty();
+        }
+        if (sideBlocks(entry, entryFirstSide).isEmpty()
+                || sideBlocks(exit, exitFirstSide).isEmpty()) return Optional.empty();
 
         String start = sideNode(entry, entryFirstSide);
         String target = sideNode(exit, exitFirstSide);
@@ -109,6 +117,10 @@ public final class RailwayPathPlanner {
      * Create's SignalBoundary.isPrimary(node) is true for edgeLocation.second.
      * Couple.getFirst() stores the primary side, hence firstSide maps to secondNode.
      */
+    private static Set<String> sideBlocks(CreateRailwayGraphSnapshotReader.Signal signal, boolean firstSide) {
+        return firstSide ? signal.firstSideBlocks() : signal.secondSideBlocks();
+    }
+
     private static String sideNode(CreateRailwayGraphSnapshotReader.Signal signal, boolean firstSide) {
         return firstSide ? signal.secondNode() : signal.firstNode();
     }
