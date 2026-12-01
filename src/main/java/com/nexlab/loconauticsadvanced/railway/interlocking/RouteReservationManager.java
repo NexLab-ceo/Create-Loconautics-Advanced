@@ -23,6 +23,10 @@ public final class RouteReservationManager {
 
     public synchronized void register(RouteDefinition route) {
         Objects.requireNonNull(route, "route");
+        RouteDefinition existing = routes.get(route.id());
+        if (existing != null && !existing.equals(route) && routeOwners.containsKey(route.id())) {
+            throw new IllegalStateException("Cannot replace a route while it is reserved: " + route.id());
+        }
         routes.put(route.id(), route);
     }
 
@@ -40,12 +44,10 @@ public final class RouteReservationManager {
 
         UUID currentOwner = routeOwners.get(routeId);
         if (trainId.equals(currentOwner)) return Result.ALREADY_OWNED;
-        if (currentOwner != null) return Result.ROUTE_CONFLICT;
-
-        for (String conflictId : route.conflicts()) {
-            UUID owner = routeOwners.get(conflictId);
-            if (owner != null && !trainId.equals(owner)) return Result.ROUTE_CONFLICT;
+        if (currentOwner != null || isConflictingRouteOwnedByOther(routeId, trainId)) {
+            return Result.ROUTE_CONFLICT;
         }
+
         for (String section : route.sections()) {
             UUID occupant = physicalOccupants.get(section);
             if (occupant != null && !trainId.equals(occupant)) return Result.SECTION_OCCUPIED;
@@ -60,6 +62,17 @@ public final class RouteReservationManager {
             sectionReservations.computeIfAbsent(section, ignored -> new HashSet<>()).add(routeId);
         }
         return Result.RESERVED;
+    }
+
+    private boolean isConflictingRouteOwnedByOther(String routeId, UUID trainId) {
+        for (Map.Entry<String, RouteDefinition> entry : routes.entrySet()) {
+            boolean declaresConflict = entry.getValue().conflicts().contains(routeId);
+            boolean routeDeclaresConflict = routes.get(routeId).conflicts().contains(entry.getKey());
+            if (!declaresConflict && !routeDeclaresConflict) continue;
+            UUID owner = routeOwners.get(entry.getKey());
+            if (owner != null && !trainId.equals(owner)) return true;
+        }
+        return false;
     }
 
     public synchronized boolean release(String routeId, UUID trainId) {
