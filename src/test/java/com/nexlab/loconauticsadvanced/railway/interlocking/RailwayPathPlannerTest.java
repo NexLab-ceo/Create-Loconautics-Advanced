@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RailwayPathPlannerTest {
     @Test
-    void findsDeterministicPathBetweenSelectedSignalSides() {
+    void findsDeterministicPathAndDescribesAlternativeJunctionBranches() {
         UUID graphId = UUID.randomUUID();
         UUID entryId = UUID.randomUUID();
         UUID exitId = UUID.randomUUID();
@@ -34,7 +34,12 @@ class RailwayPathPlannerTest {
         assertTrue(candidate.isPresent());
         assertEquals(List.of("S-A", "A-B", "B-C", "C-E"), candidate.orElseThrow().sections());
         assertEquals(List.of("A", "B", "C"), candidate.orElseThrow().nodes());
-        assertEquals(Set.of("B"), candidate.orElseThrow().junctionNodes());
+        assertEquals(1, candidate.orElseThrow().junctionTraversals().size());
+        var junction = candidate.orElseThrow().junctionTraversals().getFirst();
+        assertEquals("B", junction.node());
+        assertEquals("A-B", junction.incomingSection());
+        assertEquals("B-C", junction.outgoingSection());
+        assertEquals(Set.of("B-D"), junction.alternativeSections());
     }
 
     @Test
@@ -55,5 +60,39 @@ class RailwayPathPlannerTest {
 
         assertTrue(RailwayPathPlanner.findCandidate(snapshot, graphId, entryId, true, exitId, false).isEmpty());
         assertTrue(RailwayPathPlanner.findCandidate(snapshot, graphId, entryId, true, UUID.randomUUID(), false).isEmpty());
+    }
+
+    @Test
+    void rejectsMalformedDuplicateSectionIdentifiers() {
+        UUID graphId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+        UUID exitId = UUID.randomUUID();
+        var entry = new CreateRailwayGraphSnapshotReader.Signal(
+                entryId, "A-B", "A", "B", 1.0, Set.of("1,0,0"), Set.of(), "ENTRY_SIGNAL", "ENTRY_SIGNAL");
+        var exit = new CreateRailwayGraphSnapshotReader.Signal(
+                exitId, "C-D", "C", "D", 1.0, Set.of(), Set.of("9,0,0"), "ENTRY_SIGNAL", "ENTRY_SIGNAL");
+        var graph = new CreateRailwayGraphSnapshotReader.Graph(
+                graphId, Set.of("A", "B", "C", "D"),
+                List.of(new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false),
+                        new CreateRailwayGraphSnapshotReader.Edge("A-B", "C", "D", false),
+                        new CreateRailwayGraphSnapshotReader.Edge("C-D", "C", "D", false)),
+                List.of(entry, exit));
+        assertTrue(RailwayPathPlanner.findCandidate(
+                new CreateRailwayGraphSnapshotReader.Snapshot(List.of(graph)),
+                graphId, entryId, true, exitId, false).isEmpty());
+    }
+
+    @Test
+    void rejectsSameSignalAsEntryAndExit() {
+        UUID graphId = UUID.randomUUID();
+        UUID signalId = UUID.randomUUID();
+        var signal = new CreateRailwayGraphSnapshotReader.Signal(
+                signalId, "A-B", "A", "B", 1.0, Set.of("1,0,0"), Set.of("2,0,0"),
+                "ENTRY_SIGNAL", "ENTRY_SIGNAL");
+        var graph = new CreateRailwayGraphSnapshotReader.Graph(graphId, Set.of("A", "B"),
+                List.of(new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false)),
+                List.of(signal));
+        assertTrue(RailwayPathPlanner.findCandidate(new CreateRailwayGraphSnapshotReader.Snapshot(List.of(graph)),
+                graphId, signalId, true, signalId, false).isEmpty());
     }
 }
