@@ -2,6 +2,7 @@ package com.nexlab.loconauticsadvanced.railway.interlocking;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
@@ -87,10 +88,19 @@ class RouteReservationManagerTest {
         assertEquals(trainB, manager.ownerOfSection("Z").orElseThrow());
     }
 
+    @Test void completeOccupancySnapshotIsAtomicAcrossAllTrains() {
+        assertTrue(manager.updateAllTrainOccupancy(Map.of(trainA, Set.of("A"), trainB, Set.of("B"))));
+        assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
+        assertEquals(trainB, manager.ownerOfSection("B").orElseThrow());
+        assertFalse(manager.updateAllTrainOccupancy(Map.of(trainA, Set.of("A", "B"), trainB, Set.of("B"))));
+        assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
+        assertEquals(trainB, manager.ownerOfSection("B").orElseThrow());
+    }
+
     @Test void occupancySnapshotCannotEnterAnotherTrainsReservedSection() {
         manager.reserve("main_to_platform", trainA);
         assertFalse(manager.updateTrainOccupancy(trainB, Set.of("A")));
-        assertTrue(manager.ownerOfSection("A").orElseThrow().equals(trainA));
+        assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
     }
 
     @Test void routeCannotBeReconfiguredWhileReserved() {
