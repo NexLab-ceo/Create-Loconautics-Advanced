@@ -16,9 +16,11 @@ class RailwayPathPlannerTest {
         UUID entryId = UUID.randomUUID();
         UUID exitId = UUID.randomUUID();
         var edges = List.of(
+                new CreateRailwayGraphSnapshotReader.Edge("S-A", "S", "A", false),
                 new CreateRailwayGraphSnapshotReader.Edge("A-B", "A", "B", false),
                 new CreateRailwayGraphSnapshotReader.Edge("B-C", "B", "C", false),
-                new CreateRailwayGraphSnapshotReader.Edge("B-D", "B", "D", true));
+                new CreateRailwayGraphSnapshotReader.Edge("B-D", "B", "D", true),
+                new CreateRailwayGraphSnapshotReader.Edge("C-E", "C", "E", false));
         var entry = new CreateRailwayGraphSnapshotReader.Signal(
                 entryId, "S-A", "S", "A", 2.0, Set.of("1,2,3"), Set.of(), "ENTRY_SIGNAL", "ENTRY_SIGNAL");
         var exit = new CreateRailwayGraphSnapshotReader.Signal(
