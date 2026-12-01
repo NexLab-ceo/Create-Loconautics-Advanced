@@ -34,10 +34,11 @@ unique undirected track-edge sections, curved-edge metadata, and signal
 boundaries (signal UUID, host edge, position, block-entity positions on each
 side, and each side's signal type).
 
-The adapter returns an immutable snapshot or no snapshot at all. It does not
-write to Create's graph, signal groups, or signal states. The adapter is
-currently a discovery primitive; it is not yet wired into route construction
-or signal control.
+The adapter returns an immutable snapshot or no snapshot at all. The server
+samples it every 20 ticks and retains the last complete snapshot if a scan
+fails. It does not write to Create's graph, signal groups, or signal states.
+The adapter is currently a discovery primitive; it is not yet used for route
+construction or signal control.
 
 ## Current limitations
 
