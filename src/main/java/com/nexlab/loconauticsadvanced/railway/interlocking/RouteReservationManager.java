@@ -93,9 +93,35 @@ public final class RouteReservationManager {
     }
 
     /**
-     * Applies one authoritative occupancy snapshot atomically. Sections omitted
-     * from the snapshot are cleared only after every newly occupied section has
-     * passed conflict checks. Callers must not submit snapshots from stale data.
+     * Replaces all physical occupancy from one complete authoritative world
+     * scan. Validation finishes before any state is changed.
+     */
+    public synchronized boolean updateAllTrainOccupancy(Map<UUID, Set<String>> snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        Map<String, UUID> nextOccupants = new HashMap<>();
+        for (Map.Entry<UUID, Set<String>> train : snapshot.entrySet()) {
+            UUID trainId = Objects.requireNonNull(train.getKey(), "trainId");
+            Set<String> sections = Set.copyOf(Objects.requireNonNull(train.getValue(), "sections"));
+            for (String section : sections) {
+                if (section == null || section.isBlank()) {
+                    throw new IllegalArgumentException("Section identifiers cannot be null or blank");
+                }
+                UUID previous = nextOccupants.putIfAbsent(section, trainId);
+                if (previous != null && !previous.equals(trainId)) return false;
+                for (String routeId : sectionReservations.getOrDefault(section, Set.of())) {
+                    UUID owner = routeOwners.get(routeId);
+                    if (owner != null && !owner.equals(trainId)) return false;
+                }
+            }
+        }
+        physicalOccupants.clear();
+        physicalOccupants.putAll(nextOccupants);
+        return true;
+    }
+
+    /**
+     * Applies one authoritative occupancy snapshot for a single train.
+     * Sections omitted are cleared only after all new sections pass checks.
      */
     public synchronized boolean updateTrainOccupancy(UUID trainId, Set<String> occupiedSections) {
         Objects.requireNonNull(trainId, "trainId");
@@ -119,7 +145,6 @@ public final class RouteReservationManager {
         return true;
     }
 
-    /** Marks a single detected section occupied without clearing other sections. */
     public synchronized boolean occupySection(String sectionId, UUID trainId) {
         Objects.requireNonNull(sectionId, "sectionId");
         Objects.requireNonNull(trainId, "trainId");
@@ -134,7 +159,6 @@ public final class RouteReservationManager {
         return true;
     }
 
-    /** Clears physical occupancy only; it never removes a route reservation. */
     public synchronized void clearSection(String sectionId, UUID trainId) {
         Objects.requireNonNull(sectionId, "sectionId");
         Objects.requireNonNull(trainId, "trainId");
