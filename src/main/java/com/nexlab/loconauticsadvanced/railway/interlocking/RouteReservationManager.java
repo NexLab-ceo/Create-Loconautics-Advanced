@@ -92,10 +92,38 @@ public final class RouteReservationManager {
         return true;
     }
 
-    /** Marks detected physical occupancy, failing if another train owns the section. */
+    /**
+     * Applies one authoritative occupancy snapshot atomically. Sections omitted
+     * from the snapshot are cleared only after every newly occupied section has
+     * passed conflict checks. Callers must not submit snapshots from stale data.
+     */
+    public synchronized boolean updateTrainOccupancy(UUID trainId, Set<String> occupiedSections) {
+        Objects.requireNonNull(trainId, "trainId");
+        Objects.requireNonNull(occupiedSections, "occupiedSections");
+        Set<String> next = Set.copyOf(occupiedSections);
+        if (next.stream().anyMatch(section -> section == null || section.isBlank())) {
+            throw new IllegalArgumentException("Section identifiers cannot be null or blank");
+        }
+
+        for (String section : next) {
+            UUID occupant = physicalOccupants.get(section);
+            if (occupant != null && !trainId.equals(occupant)) return false;
+            for (String routeId : sectionReservations.getOrDefault(section, Set.of())) {
+                UUID owner = routeOwners.get(routeId);
+                if (owner != null && !trainId.equals(owner)) return false;
+            }
+        }
+
+        physicalOccupants.entrySet().removeIf(entry -> trainId.equals(entry.getValue()) && !next.contains(entry.getKey()));
+        for (String section : next) physicalOccupants.put(section, trainId);
+        return true;
+    }
+
+    /** Marks a single detected section occupied without clearing other sections. */
     public synchronized boolean occupySection(String sectionId, UUID trainId) {
         Objects.requireNonNull(sectionId, "sectionId");
         Objects.requireNonNull(trainId, "trainId");
+        if (sectionId.isBlank()) throw new IllegalArgumentException("sectionId cannot be blank");
         UUID occupant = physicalOccupants.get(sectionId);
         if (occupant != null && !occupant.equals(trainId)) return false;
         for (String routeId : sectionReservations.getOrDefault(sectionId, Set.of())) {
