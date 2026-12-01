@@ -9,7 +9,9 @@
 - [x] Server tick integration with Loconautics' Sable train registry.
 - [x] Track-edge section IDs from Create graph endpoint locations.
 - [x] Isolated JUnit tests for the Java-only safety core.
-- [x] Read Create railway graph nodes, unique track edges, and signal boundaries through a fail-closed adapter.\n- [x] Find deterministic candidate paths between selected signal sides.\n- [ ] Discover and persist route definitions from the Create railway graph.
+- [x] Read Create railway graph nodes, unique track edges, and signal boundaries through a fail-closed adapter.
+- [x] Find deterministic candidate paths between selected signal sides.
+- [ ] Discover and persist route definitions from the Create railway graph.
 - [ ] Reserve graph paths between selected entry and exit signals.
 - [ ] Add persistent interlocking controller block.
 - [ ] Add route setup and status screen.
