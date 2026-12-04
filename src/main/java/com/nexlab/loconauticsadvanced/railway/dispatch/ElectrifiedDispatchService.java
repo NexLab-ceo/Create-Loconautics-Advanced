@@ -35,7 +35,7 @@ public final class ElectrifiedDispatchService {
     public Result request(RouteReservationManager reservations, String routeId, UUID trainId,
                           com.nexlab.loconauticsadvanced.railway.interlocking.RouteDefinition route,
                           ElectrifiedRouteGuard.PowerSnapshot power, long currentTick,
-                          long powerMaxAgeTicks, boolean electricTraction) {
+                          long powerMaxAgeTicks, long requestedPower, boolean electricTraction) {
         Objects.requireNonNull(reservations, "reservations");
         Objects.requireNonNull(routeId, "routeId");
         Objects.requireNonNull(trainId, "trainId");
@@ -46,7 +46,7 @@ public final class ElectrifiedDispatchService {
         }
 
         ElectrifiedRouteGuard.Decision powerDecision =
-                powerGuard.check(route, power, currentTick, powerMaxAgeTicks, electricTraction);
+                powerGuard.check(route, power, currentTick, powerMaxAgeTicks, requestedPower, electricTraction);
         if (!powerDecision.allowed()) {
             return new Result(Status.POWER_BLOCKED, powerDecision, null);
         }
