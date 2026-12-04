@@ -20,19 +20,14 @@ public final class ElectricBehaviour {
 
     public static final class Terminal {
         private final double voltage;
-        private final double current;
 
-        public Terminal(double voltage, double current) {
+        public Terminal(double voltage) {
             this.voltage = voltage;
-            this.current = current;
         }
 
         public double getVoltage() {
             return voltage;
         }
 
-        public double getCurrent() {
-            return current;
-        }
     }
 }
