@@ -46,8 +46,13 @@ No Loconautics Advanced contact wire, pole, transformer, substation block, panto
 3. Add a Power Grid connector/device bridge only through its supported circuit API.
 4. Add persistent electrical sections, substations, feeder isolators and catenary.
 5. Connect route reservations to powered/de-energized sections.
-6. Synchronize authoritative electrical snapshots to clients.
-7. Make electric traction fail safe when power data is absent or stale.
+6. Connect the new electrification-aware dispatch guard to the live route request UI and power snapshot service.
+7. Synchronize authoritative electrical snapshots to clients.
+8. Make electric traction fail safe when power data is absent or stale.
+
+## Route dispatch interlock
+
+`ElectrifiedRouteGuard` checks that every section in an electric train's requested route exists and is powered. It rejects missing, stale, future-dated, isolated or otherwise unpowered section data. `ElectrifiedDispatchService` runs this check before asking the existing `RouteReservationManager` to reserve the route. Diesel trains bypass the electrical requirement, while track conflicts and occupancy remain controlled by the reservation manager. This service is a tested foundation; it is not yet wired to an in-game route request screen.
 
 ## Safety rules
 
