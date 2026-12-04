@@ -4,6 +4,7 @@ import com.nexlab.loconauticsadvanced.registry.LoconauticsAdvancedRegistries;
 import com.nexlab.loconauticsadvanced.railway.integration.electricity.ElectricityIntegrationService;
 import com.nexlab.loconauticsadvanced.railway.integration.electricity.ExternalElectricitySample;
 import com.nexlab.loconauticsadvanced.railway.integration.electricity.NativeEnergyConverter;
+import com.nexlab.loconauticsadvanced.railway.integration.electricity.PowerGridVoltageGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,8 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
     private long conversionNumerator = 1;
     private long conversionDenominator = 1;
     private long conversionOutputLimit;
+    private BlockPos powerGridReferencePos;
+    private double powerGridTolerance = 0.05;
     private long bufferedNewAgeEnergy;
     private long lastPublishedOutput = -1;
 
@@ -78,6 +81,13 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
             tag.putLong("ConversionNumerator", conversionNumerator);
             tag.putLong("ConversionDenominator", conversionDenominator);
             tag.putLong("ConversionOutputLimit", conversionOutputLimit);
+        }
+        tag.putBoolean("HasPowerGridReference", powerGridReferencePos != null);
+        if (powerGridReferencePos != null) {
+            tag.putInt("PowerGridX", powerGridReferencePos.getX());
+            tag.putInt("PowerGridY", powerGridReferencePos.getY());
+            tag.putInt("PowerGridZ", powerGridReferencePos.getZ());
+            tag.putDouble("PowerGridTolerance", powerGridTolerance);
         }
     }
 
@@ -139,6 +149,24 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
         conversionOutputLimit = 0;
     }
 
+    public void connectPowerGridVoltageReference(BlockPos referencePos, double toleranceFraction) {
+        if (referencePos == null || !Double.isFinite(toleranceFraction)
+                || toleranceFraction < 0 || toleranceFraction > 1) {
+            throw new IllegalArgumentException("Invalid Power Grid voltage reference");
+        }
+        powerGridReferencePos = referencePos.immutable();
+        powerGridTolerance = toleranceFraction;
+        lastPublishedOutput = -1;
+        setChanged();
+    }
+
+    public void disconnectPowerGridVoltageReference() {
+        powerGridReferencePos = null;
+        powerGridTolerance = 0.05;
+        lastPublishedOutput = -1;
+        setChanged();
+    }
+
     public int getVoltage() {
         return voltage;
     }
@@ -161,7 +189,8 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
             return;
         }
 
-        if (substation.enabled && substation.newAgeSourcePos != null) {
+        boolean powerGridVoltageCompatible = substation.isPowerGridVoltageCompatible(level);
+        if (substation.enabled && substation.newAgeSourcePos != null && powerGridVoltageCompatible) {
             BlockEntity source = level.getBlockEntity(substation.newAgeSourcePos);
             ElectricityIntegrationService.drainNewAgeGenerator(source).ifPresent(generated -> {
                 substation.bufferedNewAgeEnergy = saturatedAdd(
@@ -171,13 +200,13 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
         }
 
         if (level.getGameTime() % SOURCE_UPDATE_INTERVAL == 0) {
-            substation.publishSourceOutput(serverLevel);
+            substation.publishSourceOutput(serverLevel, powerGridVoltageCompatible);
         }
     }
 
-    private void publishSourceOutput(ServerLevel serverLevel) {
+    private void publishSourceOutput(ServerLevel serverLevel, boolean powerGridVoltageCompatible) {
         long output = 0;
-        if (enabled && newAgeSourcePos != null && conversionOutputLimit > 0) {
+        if (enabled && newAgeSourcePos != null && conversionOutputLimit > 0 && powerGridVoltageCompatible) {
             NativeEnergyConverter converter = new NativeEnergyConverter(
                     ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT,
                     ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
@@ -199,6 +228,14 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
                 "substation:" + getSectionId(), getSectionId(), voltage, output, enabled && output > 0
         ));
         lastPublishedOutput = output;
+    }
+
+    private boolean isPowerGridVoltageCompatible(Level level) {
+        if (powerGridReferencePos == null) {
+            return true;
+        }
+        BlockEntity reference = level.getBlockEntity(powerGridReferencePos);
+        return new PowerGridVoltageGuard().inspect(reference, voltage, powerGridTolerance).compatible();
     }
 
     public void registerWithNetwork() {
