@@ -27,7 +27,7 @@
 - [x] Substation power injection.
 - [x] Deterministic locomotive power allocation by priority.
 - [x] Fail-closed handling for isolated sections, missing supply and voltage mismatch.
-- [ ] Persistent electrical section configuration.
+- [x] Persist electrical sections, feeder links and substations in world SavedData.
 - [ ] Substation and isolator block entities.
 - [ ] Contact wires, supports and catenary placement rules.
 - [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
@@ -40,6 +40,9 @@
 - [ ] Power Grid circuit connector and electrical distribution UI.
 - [ ] Extract the Create Train instance from Loconautics/Sable wrappers and verify CEE mixin compatibility.
 - [ ] Connect CEE pantograph/contact-wire state to Loconautics traction and route occupancy.
+- [x] Evaluate persisted electrical topology on the server and publish timestamped power snapshots.
+- [x] Expose electrification-aware route requests through the interlocking runtime.
+- [ ] Connect route requests to an in-game UI and sample train-specific electrical loads.
 - [ ] Regenerative braking and battery locomotives.
 
 ## 0.2.0 — Signal and switch control
