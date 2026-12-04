@@ -17,7 +17,7 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - Deterministic candidate route discovery and an in-memory route catalog.
 - A Java-only railway power model with substations, voltage-aware contact sections, feeder isolators and priority-based locomotive load allocation.
 - Persistent world storage for electrical sections, feeder links and substations, plus a server-side snapshot evaluator.
-- Registered Railway Substation block and persistent block entity; disabled by default until connected to a real energy source.
+- Registered Railway Substation and Feeder Isolator blocks with persistent block entities; substations start disabled, and isolators can open/close feeder links.
 - An interlocking dispatch entry point that checks fresh electrical snapshots before reserving routes for electric trains.
 - Optional electricity-mod detection for Create: Power Grid, Create: New Age and Create: Electro Energetics.
 - A provider-neutral external measurement contract that preserves each mod's native units.
