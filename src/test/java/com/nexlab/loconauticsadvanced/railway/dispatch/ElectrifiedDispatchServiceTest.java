@@ -37,6 +37,26 @@ class ElectrifiedDispatchServiceTest {
 
         assertEquals(ElectrifiedDispatchService.Status.RESERVED, result.status());
         assertEquals(train, reservations.ownerOfRoute(route.id()).orElseThrow());
+        assertEquals(10, service.powerReservations().reservedPowerForSection("a"));
+        assertTrue(service.releaseRoute(reservations, route.id(), train));
+        assertEquals(0, service.powerReservations().reservedPowerForSection("a"));
+    }
+
+    @Test
+    void failedTrackReservationRollsBackElectricalReservation() {
+        RouteReservationManager reservations = new RouteReservationManager();
+        RouteDefinition main = new RouteDefinition("main-line", Set.of("a", "b"), Set.of("other"));
+        RouteDefinition other = new RouteDefinition("other", Set.of("x"), Set.of("main-line"));
+        reservations.register(main);
+        reservations.register(other);
+        UUID otherTrain = UUID.randomUUID();
+        assertEquals(RouteReservationManager.Result.RESERVED, reservations.reserve("other", otherTrain));
+
+        var result = service.request(reservations, main.id(), train, main,
+                power(Map.of("a", powered(), "b", powered()), 50), 50, 20, 10, true);
+
+        assertEquals(ElectrifiedDispatchService.Status.RESERVATION_REJECTED, result.status());
+        assertEquals(0, service.powerReservations().reservedPowerForSection("a"));
     }
 
     @Test
