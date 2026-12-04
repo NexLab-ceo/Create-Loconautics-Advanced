@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 import org.antarcticgardens.cna.content.electricity.generation.coil.GeneratorCoilBlockEntity;
+import org.patryk3211.powergrid.electricity.base.ElectricBehaviour;
 
 class ExternalElectricityIntegrationTest {
     @Test
@@ -58,6 +59,22 @@ class ExternalElectricityIntegrationTest {
                 ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
                 0, 1, 100
         ));
+    }
+
+    @Test
+    void powerGridAdapterReadsAllExternalTerminals() {
+        ElectricBehaviour behaviour = new ElectricBehaviour(java.util.List.of(
+                new ElectricBehaviour.Terminal(240, 2.5),
+                new ElectricBehaviour.Terminal(120, -1.0)
+        ));
+        PowerGridBlockEntityFixture blockEntity = new PowerGridBlockEntityFixture(behaviour);
+
+        var readings = new PowerGridProvider().samples(blockEntity, 80).orElseThrow();
+
+        assertEquals(2, readings.size());
+        assertEquals(600, readings.get(0).power());
+        assertEquals(-120, readings.get(1).power());
+        assertEquals(ExternalElectricitySample.Unit.VOLT_AMPERE, readings.get(0).unit());
     }
 
     @Test
