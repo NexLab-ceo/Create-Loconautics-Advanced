@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class FeederIsolatorBlockEntity extends BlockEntity {
@@ -56,6 +57,7 @@ public final class FeederIsolatorBlockEntity extends BlockEntity {
         this.firstSection = firstSection.trim();
         this.secondSection = secondSection.trim();
         this.closed = closed;
+        syncBlockState();
         setChanged();
         registerWithNetwork();
     }
@@ -65,8 +67,15 @@ public final class FeederIsolatorBlockEntity extends BlockEntity {
             return;
         }
         this.closed = closed;
+        syncBlockState();
         setChanged();
         registerWithNetwork();
+    }
+
+    private void syncBlockState() {
+        if (level != null && !level.isClientSide && getBlockState().hasProperty(FeederIsolatorBlock.OPEN)) {
+            level.setBlock(worldPosition, getBlockState().setValue(FeederIsolatorBlock.OPEN, !closed), 3);
+        }
     }
 
     public boolean isClosed() {
