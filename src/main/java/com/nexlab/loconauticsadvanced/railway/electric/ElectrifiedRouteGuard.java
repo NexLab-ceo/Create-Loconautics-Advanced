@@ -7,7 +7,7 @@ import java.util.Objects;
 /**
  * Prevents an electric train from being dispatched through an unpowered or
  * unknown contact section. Non-electric trains are not restricted by this
- * guard. This check is intentionally separate from atomic route reservation.
+ * guard. Power data must be recent and server-authoritative.
  */
 public final class ElectrifiedRouteGuard {
     public enum Status {
@@ -15,6 +15,15 @@ public final class ElectrifiedRouteGuard {
         STALE_POWER_DATA,
         UNKNOWN_SECTION,
         UNPOWERED_SECTION
+    }
+
+    public record PowerSnapshot(ElectricPowerNetwork.Snapshot snapshot, long sampledAtTick) {
+        public PowerSnapshot {
+            Objects.requireNonNull(snapshot, "snapshot");
+            if (sampledAtTick < 0) {
+                throw new IllegalArgumentException("sampledAtTick cannot be negative");
+            }
+        }
     }
 
     public record Decision(Status status, String blockedSection) {
@@ -27,19 +36,21 @@ public final class ElectrifiedRouteGuard {
         }
     }
 
-    public Decision check(RouteDefinition route, ElectricPowerNetwork.Snapshot power,
-                          boolean electricTraction) {
+    public Decision check(RouteDefinition route, PowerSnapshot power, long currentTick,
+                          long maxAgeTicks, boolean electricTraction) {
         Objects.requireNonNull(route, "route");
         if (!electricTraction) {
             return new Decision(Status.READY, null);
         }
-        if (power == null) {
+        if (currentTick < 0 || maxAgeTicks < 0 || power == null
+                || power.sampledAtTick() > currentTick
+                || currentTick - power.sampledAtTick() > maxAgeTicks) {
             return new Decision(Status.STALE_POWER_DATA, null);
         }
 
         return route.sections().stream().sorted()
                 .map(section -> {
-                    ElectricPowerNetwork.SectionResult result = power.sections().get(section);
+                    ElectricPowerNetwork.SectionResult result = power.snapshot().sections().get(section);
                     if (result == null) {
                         return new Decision(Status.UNKNOWN_SECTION, section);
                     }
