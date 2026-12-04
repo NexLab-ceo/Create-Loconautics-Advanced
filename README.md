@@ -19,7 +19,7 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - Persistent world storage for electrical sections, feeder links and substations, plus a server-side snapshot evaluator.
 - Registered Railway Substation and Feeder Isolator blocks with persistent block entities; substations start disabled, and isolators can open/close feeder links.
 - An interlocking dispatch entry point that requires fresh train occupancy and electrical snapshots.
-- Atomic per-section locomotive power reservations to prevent concurrent electric trains from overbooking supply.
+- Atomic component-wide and per-section locomotive power reservations to prevent concurrent electric trains from overbooking supply.
 - Optional electricity-mod detection for Create: Power Grid, Create: New Age and Create: Electro Energetics.
 - A provider-neutral external measurement contract that preserves each mod's native units.
 - An explicit rational energy-unit converter with conservative rounding and output caps; no guessed conversion ratios.
