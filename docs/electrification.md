@@ -40,11 +40,11 @@ These mods have different electrical models. We must not add their output togeth
 
 ## Deliberate boundaries
 
-The first in-game block, Railway Substation, is now registered with a persistent block entity. It creates a contact section and substation record in world data. It is disabled with zero output by default, so it cannot create phantom power before a real external source is connected. Feeder isolator blocks, contact wires, poles, transformers, pantographs and locomotive motors are not registered yet. The next steps are:
+The Railway Substation block creates a contact section and substation record in world data. It is disabled with zero output by default, so it cannot create phantom power before a real external source is connected. The Feeder Isolator stores a persistent link between two configured sections; right-clicking opens or closes that link. Both blocks currently use simple placeholder models and do not yet have configuration screens. Contact wires, poles, transformers, pantographs and locomotive motors are not registered yet. The next steps are:
 1. Verify the New Age generator adapter against the exact upstream 1.21.1 release and add adapters for any other electrical source types.
 2. Extract the underlying Create Train from Loconautics/Sable wrappers, then confirm CEE mixin compatibility before enabling traction control.
 3. Add a Power Grid connector/device bridge only through its supported circuit API.
-4. Add the feeder isolator block, then contact wires, poles and catenary placement rules.
+4. Add contact wires, poles and catenary placement rules, then expose substation/isolator configuration in a block UI.
 5. Connect route reservations to powered/de-energized sections.
 6. Connect the new electrification-aware dispatch guard to the live route request UI and power snapshot service.
 7. Synchronize authoritative electrical snapshots to clients.
