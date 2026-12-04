@@ -34,6 +34,31 @@ class ExternalElectricityIntegrationTest {
     }
 
     @Test
+    void nativeEnergyConversionRoundsDownAndCapsOutput() {
+        NativeEnergyConverter converter = new NativeEnergyConverter(
+                ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT,
+                ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
+                2, 3, 100
+        );
+
+        assertEquals(6, converter.convert(10,
+                ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT).orElseThrow());
+        assertEquals(100, converter.convert(1000,
+                ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT).orElseThrow());
+        assertTrue(converter.convert(10,
+                ExternalElectricitySample.Unit.VOLT_AMPERE).isEmpty());
+    }
+
+    @Test
+    void nativeEnergyConversionRejectsInvalidRatios() {
+        assertThrows(IllegalArgumentException.class, () -> new NativeEnergyConverter(
+                ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT,
+                ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
+                0, 1, 100
+        ));
+    }
+
+    @Test
     void newAgeAdapterRejectsUnrelatedBlockEntityTypes() {
         assertFalse(NewAgeGeneratorAdapter.isNewAgeGenerator(String.class));
         assertFalse(NewAgeGeneratorAdapter.isNewAgeGenerator(null));
