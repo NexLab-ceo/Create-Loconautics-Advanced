@@ -48,6 +48,21 @@ class TrainOccupancyServiceTest {
         assertFalse(service.publishSnapshot(10, Map.of()));
     }
 
+    @Test void routeRequestValidationRequiresFreshSnapshotAndKnownTrain() {
+        RouteReservationManager manager = new RouteReservationManager();
+        TrainOccupancyService service = new TrainOccupancyService(manager, 5);
+        UUID known = UUID.randomUUID();
+        UUID unknown = UUID.randomUUID();
+
+        assertTrue(service.publishSnapshot(10, Map.of(known, Set.of("A"))));
+        assertEquals(TrainOccupancyService.RequestResult.READY,
+                service.validateRouteRequest(known, 12));
+        assertEquals(TrainOccupancyService.RequestResult.TRAIN_NOT_PRESENT,
+                service.validateRouteRequest(unknown, 12));
+        assertEquals(TrainOccupancyService.RequestResult.OCCUPANCY_STALE,
+                service.validateRouteRequest(known, 16));
+    }
+
     @Test void completeSnapshotRemovalReleasesRouteAndNotifiesElectricalReservations() {
         RouteReservationManager manager = new RouteReservationManager();
         UUID train = UUID.randomUUID();
