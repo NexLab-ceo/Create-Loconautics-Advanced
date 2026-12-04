@@ -18,7 +18,7 @@ All three integrations are optional. Loconautics Advanced must still load if non
 
 | Mod | Intended role | Current bridge status |
 |---|---|---|
-| Create: Power Grid | Physics-based circuit voltage-only | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
+| Create: Power Grid | Physics-based circuit simulation and voltage telemetry | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
 | Create: New Age | Generation, motors, solar and reactor systems | Optional generator-coil output drain implemented through its native `takeGeneratedEnergy()` hook; native units are preserved |
 | Create: Electro Energetics | Distribution, transformers and electric trains | Optional read-only train telemetry probe implemented for trains exposing CEE's ICEETrainExtension; Sable/Loconautics train compatibility is not assumed |
 
