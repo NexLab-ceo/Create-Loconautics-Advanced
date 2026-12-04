@@ -16,13 +16,13 @@ class ElectrifiedRouteGuardTest {
 
     @Test
     void dieselTrainDoesNotRequirePowerSnapshot() {
-        assertTrue(guard.check(route, null, 100, 20, false).allowed());
+        assertTrue(guard.check(route, null, 100, 20, 0, false).allowed());
     }
 
     @Test
     void electricTrainFailsClosedWithoutPowerSnapshot() {
         assertEquals(ElectrifiedRouteGuard.Status.STALE_POWER_DATA,
-                guard.check(route, null, 100, 20, true).status());
+                guard.check(route, null, 100, 20, 10, true).status());
     }
 
     @Test
@@ -35,16 +35,16 @@ class ElectrifiedRouteGuardTest {
         ), 101);
 
         assertEquals(ElectrifiedRouteGuard.Status.STALE_POWER_DATA,
-                guard.check(route, stale, 100, 20, true).status());
+                guard.check(route, stale, 100, 20, 10, true).status());
         assertEquals(ElectrifiedRouteGuard.Status.STALE_POWER_DATA,
-                guard.check(route, future, 100, 20, true).status());
+                guard.check(route, future, 100, 20, 10, true).status());
     }
 
     @Test
     void electricTrainIsBlockedByUnknownSection() {
         ElectrifiedRouteGuard.PowerSnapshot snapshot = snapshot(Map.of("section-a", powered()), 95);
 
-        ElectrifiedRouteGuard.Decision decision = guard.check(route, snapshot, 100, 20, true);
+        ElectrifiedRouteGuard.Decision decision = guard.check(route, snapshot, 100, 20, 10, true);
         assertEquals(ElectrifiedRouteGuard.Status.UNKNOWN_SECTION, decision.status());
         assertEquals("section-b", decision.blockedSection());
     }
@@ -54,12 +54,25 @@ class ElectrifiedRouteGuardTest {
         ElectrifiedRouteGuard.PowerSnapshot snapshot = snapshot(Map.of(
                 "section-a", powered(),
                 "section-b", new ElectricPowerNetwork.SectionResult(
-                        ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100
+                        ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100, 100
                 )
         ), 95);
 
         assertEquals(ElectrifiedRouteGuard.Status.UNPOWERED_SECTION,
                 guard.check(route, snapshot, 100, 20, true).status());
+    }
+
+    @Test
+    void electricTrainIsBlockedWhenRemainingSupplyIsTooSmall() {
+        ElectricPowerNetwork.SectionResult limited = new ElectricPowerNetwork.SectionResult(
+                ElectricPowerNetwork.SectionState.POWERED, 100, 95, 100, 5
+        );
+        ElectrifiedRouteGuard.PowerSnapshot snapshot = snapshot(Map.of(
+                "section-a", limited, "section-b", powered()
+        ), 95);
+
+        assertEquals(ElectrifiedRouteGuard.Status.INSUFFICIENT_POWER,
+                guard.check(route, snapshot, 100, 20, 10, true).status());
     }
 
     @Test
@@ -80,7 +93,7 @@ class ElectrifiedRouteGuardTest {
 
     private static ElectricPowerNetwork.SectionResult powered() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100
+                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100, 100
         );
     }
 }
