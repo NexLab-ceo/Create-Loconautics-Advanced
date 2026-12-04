@@ -36,9 +36,6 @@ public record NativeEnergyConverter(
         BigInteger scaled = BigInteger.valueOf(input).multiply(BigInteger.valueOf(numerator));
         BigInteger converted = scaled.divide(BigInteger.valueOf(denominator));
         BigInteger capped = converted.min(BigInteger.valueOf(maximumOutput));
-        if (capped.compareTo(BigInteger.valueOf(Long.MAX_VALUE)) > 0) {
-            return java.util.OptionalLong.of(maximumOutput);
-        }
         return java.util.OptionalLong.of(capped.longValueExact());
     }
 
