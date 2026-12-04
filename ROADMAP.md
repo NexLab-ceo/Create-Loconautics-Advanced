@@ -36,7 +36,7 @@
 - [x] Explicit rational unit converter with floor rounding and a hard output cap; no implicit conversion ratio.
 - [x] Read-only Power Grid terminal voltage/current adapter.
 - [x] Read-only Electro Energetics train adapter for objects exposing CEE's extension interface.
-- [x] New Age generator-coil output drain adapter using its native generation hook.
+- [x] New Age generator-coil output adapter connected to Railway Substation through an explicit rational conversion and output cap.
 - [ ] Verify New Age generator hook against the exact upstream release and cover other source types.
 - [ ] Power Grid circuit connector and electrical distribution UI.
 - [ ] Extract the Create Train instance from Loconautics/Sable wrappers and verify CEE mixin compatibility.
