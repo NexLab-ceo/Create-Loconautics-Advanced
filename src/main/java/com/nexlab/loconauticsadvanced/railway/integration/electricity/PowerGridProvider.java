@@ -28,17 +28,13 @@ public final class PowerGridProvider implements ExternalElectricityProvider {
             }
             List<ExternalElectricitySample> readings = new ArrayList<>(terminals.size());
             for (PowerGridTelemetryReader.TerminalReading terminal : terminals) {
-                double power = terminal.voltage() * terminal.current();
-                if (!Double.isFinite(power)) {
-                    return Optional.empty();
-                }
                 readings.add(new ExternalElectricitySample(
                         providerId(),
                         source.getClass().getName() + "#terminal-" + terminal.terminal(),
                         terminal.voltage(),
-                        terminal.current(),
-                        power,
-                        ExternalElectricitySample.Unit.VOLT_AMPERE,
+                        null,
+                        null,
+                        ExternalElectricitySample.Unit.PROVIDER_NATIVE,
                         serverTick
                 ));
             }
