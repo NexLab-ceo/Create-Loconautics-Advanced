@@ -24,6 +24,9 @@ public final class ElectroEnergeticsTrainReader {
     public static Optional<List<TrainElectricalReading>> readCompleteSnapshot() {
         try {
             ClassLoader loader = Thread.currentThread().getContextClassLoader();
+            if (loader == null) {
+                loader = ElectroEnergeticsTrainReader.class.getClassLoader();
+            }
             Class<?> registry = Class.forName(REGISTRY, false, loader);
             Class<?> extension = Class.forName(EXTENSION, false, loader);
             Object result = registry.getMethod("all").invoke(null);
