@@ -32,6 +32,7 @@
 - [ ] Contact wires, supports and catenary placement rules.
 - [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
 - [x] Native-unit external electricity sample contract; provider values are never silently combined.
+- [x] Explicit rational unit converter with floor rounding and a hard output cap; no implicit conversion ratio.
 - [x] Read-only Power Grid terminal voltage/current adapter.
 - [x] Read-only Electro Energetics train adapter for objects exposing CEE's extension interface.
 - [x] New Age generator-coil output drain adapter using its native generation hook.
