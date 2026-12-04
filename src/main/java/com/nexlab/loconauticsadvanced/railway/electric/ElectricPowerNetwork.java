@@ -57,8 +57,8 @@ public final class ElectricPowerNetwork {
     }
 
     /** remainingSupply is component-wide; remainingPower is this section's transfer headroom. */
-    public record SectionResult(SectionState state, long suppliedPower, long allocatedPower,
-                                long remainingPower, long remainingSupply) {}
+    public record SectionResult(SectionState state, String componentId, long suppliedPower,
+                                long allocatedPower, long remainingPower, long remainingSupply) {}
     public record LoadResult(LoadState state, long allocatedPower, long requestedPower) {}
     public record Snapshot(Map<String, SectionResult> sections, Map<UUID, LoadResult> trainLoads,
                            long availablePower, long allocatedPower) {
@@ -178,7 +178,7 @@ public final class ElectricPowerNetwork {
                         .filter(load -> load.sectionId().equals(id))
                         .map(load -> loadResults.get(load.trainId()))
                         .filter(Objects::nonNull).mapToLong(LoadResult::allocatedPower).sum();
-                sectionResults.put(id, new SectionResult(state,
+                sectionResults.put(id, new SectionResult(state, component.get(0),
                         hasMatchingSource ? capacity : 0, allocated,
                         Math.max(0, section.maxPower() - allocated), remainingSupply));
             }
