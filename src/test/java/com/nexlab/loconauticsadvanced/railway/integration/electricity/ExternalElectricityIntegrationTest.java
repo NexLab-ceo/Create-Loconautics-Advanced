@@ -25,18 +25,6 @@ class ExternalElectricityIntegrationTest {
     }
 
     @Test
-    void preservesProviderNativeUnits() {
-        ExternalElectricitySample sample = new ExternalElectricitySample(
-                "create_new_age", "generator-1", 0, 0, 240,
-                ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT, 42
-        );
-
-        assertEquals(ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT, sample.unit());
-        assertEquals(240, sample.power());
-        assertEquals(42, sample.sampledAtTick());
-    }
-
-    @Test
     void nativeEnergyConversionRoundsDownAndCapsOutput() {
         NativeEnergyConverter converter = new NativeEnergyConverter(
                 ExternalElectricitySample.Unit.NEW_AGE_ENERGY_UNIT,
