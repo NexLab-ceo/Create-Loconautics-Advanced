@@ -19,7 +19,7 @@ All three integrations are optional. Loconautics Advanced must still load if non
 | Mod | Intended role | Current bridge status |
 |---|---|---|
 | Create: Power Grid | Physics-based circuit voltage/current | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
-| Create: New Age | Generation, motors, solar and reactor systems | Mod presence detection implemented; a supported generation/storage bridge is still pending |
+| Create: New Age | Generation, motors, solar and reactor systems | Optional generator-coil output drain implemented through its native `takeGeneratedEnergy()` hook; native units are preserved |
 | Create: Electro Energetics | Distribution, transformers and electric trains | Optional read-only train telemetry probe implemented for trains exposing CEE's ICEETrainExtension; Sable/Loconautics train compatibility is not assumed |
 
 ### Power Grid
@@ -32,17 +32,17 @@ ElectroEnergeticsTrainReader reads the CEE train extension's reported voltage, c
 
 ### New Age
 
-New Age's generators, motors, solar/heat systems and reactor systems are detected as an optional dependency. No direct energy bridge is enabled yet. We must inspect and use its supported 1.21.1 API before transferring power; rotational stress, heat and electrical power must not be conflated.
+New Age's generator-coil block entity is supported through a narrow reflection adapter for its public `takeGeneratedEnergy()` hook. The adapter drains the generator's pending output and reports it in New Age native energy units. It does not reinterpret those units as watts, nor does it treat rotational stress or solar/reactor heat as electricity. Other New Age sources still need their own verified adapters.
 
 ## Integration architecture
 
-These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model, and a future explicit converter will define voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
+These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model. New Age buffer units and Power Grid / Electro Energetics voltage-current readings are not interchangeable. A future explicit converter must define energy-per-tick, voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
 
 ## Deliberate boundaries
 
 No Loconautics Advanced contact wire, pole, transformer, substation block, pantograph or locomotive motor is registered yet. The next steps are:
-1. Inspect New Age's 1.21.1 energy interfaces and implement a read-only source adapter.
-2. Confirm CEE's actual compatibility with Loconautics/Sable train instances before enabling traction control.
+1. Verify the New Age generator adapter against the exact upstream 1.21.1 release and add adapters for any other electrical source types.
+2. Extract the underlying Create Train from Loconautics/Sable wrappers, then confirm CEE mixin compatibility before enabling traction control.
 3. Add a Power Grid connector/device bridge only through its supported circuit API.
 4. Add persistent electrical sections, substations, feeder isolators and catenary.
 5. Connect route reservations to powered/de-energized sections.
