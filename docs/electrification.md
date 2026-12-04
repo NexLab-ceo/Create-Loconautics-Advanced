@@ -52,11 +52,11 @@ The Railway Substation block creates a contact section and substation record in 
 
 ## Persistence and server evaluation
 
-`RailwayElectricalSavedData` stores contact sections, feeder links and substations in the overworld SavedData file, shared across dimensions. Invalid persisted links and sources are discarded during load so broken references cannot create phantom supply. `RailwayElectricalRuntime` evaluates this topology every five server ticks and publishes a timestamped snapshot. The interlocking runtime exposes `requestRoute(...)`, which checks the latest snapshot before reserving an electric train's route.
+`RailwayElectricalSavedData` stores contact sections, feeder links and substations in the overworld SavedData file, shared across dimensions. Invalid persisted links and sources are discarded during load so broken references cannot create phantom supply. `RailwayElectricalRuntime` evaluates this topology every five server ticks and publishes a timestamped snapshot. The interlocking runtime exposes `requestRoute(...)`, which accepts the train's requested power in railway power units, checks the latest snapshot and available headroom before reserving an electric train's route.
 
 ## Route dispatch interlock
 
-`ElectrifiedRouteGuard` checks that every section in an electric train's requested route exists and is powered. It rejects missing, stale, future-dated, isolated or otherwise unpowered section data. `ElectrifiedDispatchService` runs this check before asking the existing `RouteReservationManager` to reserve the route. Diesel trains bypass the electrical requirement, while track conflicts and occupancy remain controlled by the reservation manager. This service is a tested foundation and is exposed by the server runtime; it is not yet wired to an in-game route request screen or train-specific electrical load sampling.
+`ElectrifiedRouteGuard` checks that every section in an electric train's requested route exists and is powered. It rejects missing, stale, future-dated, isolated or otherwise unpowered section data, and also checks both component-wide remaining supply and each section's remaining transfer headroom against the requested train power. `ElectrifiedDispatchService` runs this check before asking the existing `RouteReservationManager` to reserve the route. Diesel trains bypass the electrical requirement, while track conflicts and occupancy remain controlled by the reservation manager. This service is a tested foundation and is exposed by the server runtime; it is not yet wired to an in-game route request screen or train-specific electrical load sampling.
 
 ## Safety rules
 
