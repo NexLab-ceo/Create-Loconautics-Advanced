@@ -18,13 +18,13 @@ All three integrations are optional. Loconautics Advanced must still load if non
 
 | Mod | Intended role | Current bridge status |
 |---|---|---|
-| Create: Power Grid | Physics-based circuit voltage/current | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
+| Create: Power Grid | Physics-based circuit voltage-only | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
 | Create: New Age | Generation, motors, solar and reactor systems | Optional generator-coil output drain implemented through its native `takeGeneratedEnergy()` hook; native units are preserved |
 | Create: Electro Energetics | Distribution, transformers and electric trains | Optional read-only train telemetry probe implemented for trains exposing CEE's ICEETrainExtension; Sable/Loconautics train compatibility is not assumed |
 
 ### Power Grid
 
-PowerGridTelemetryReader uses reflection to read voltage and current from a Power Grid ElectricBehaviour attached to a block entity. It does not compile against Power Grid classes, change the circuit, or assume that a Power Grid circuit is interchangeable with another mod's electrical network.
+PowerGridTelemetryReader uses reflection to read terminal voltage only from a Power Grid ElectricBehaviour attached to a block entity. It does not compile against Power Grid classes, change the circuit, or assume that a Power Grid circuit is interchangeable with another mod's electrical network.
 
 ### Electro Energetics
 
@@ -36,7 +36,7 @@ New Age's generator-coil block entity is supported through a narrow reflection a
 
 ## Integration architecture
 
-These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model. New Age buffer units and Power Grid / Electro Energetics voltage-current readings are not interchangeable. `NativeEnergyConverter` now provides an explicit rational conversion with floor rounding and a hard output cap; no default ratio is supplied. A future server config must define the energy-per-tick ratio, voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
+These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model. New Age buffer units and Power Grid / Electro Energetics voltage readings are not interchangeable. `NativeEnergyConverter` now provides an explicit rational conversion with floor rounding and a hard output cap; no default ratio is supplied. A future server config must define the energy-per-tick ratio, voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
 
 ## Deliberate boundaries
 
