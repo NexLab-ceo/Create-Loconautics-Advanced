@@ -78,6 +78,11 @@ class ExternalElectricityIntegrationTest {
                 guard.inspect(new PowerGridBlockEntityFixture(behaviour), 25_000, 0.01).status());
         assertEquals(PowerGridVoltageGuard.Status.MISMATCH,
                 guard.inspect(new PowerGridBlockEntityFixture(behaviour), 30_000, 0.01).status());
+        ElectricBehaviour mixedVoltages = new ElectricBehaviour(java.util.List.of(
+                new ElectricBehaviour.Terminal(25_000), new ElectricBehaviour.Terminal(0)
+        ));
+        assertEquals(PowerGridVoltageGuard.Status.MISMATCH,
+                guard.inspect(new PowerGridBlockEntityFixture(mixedVoltages), 25_000, 0.01).status());
         assertEquals(PowerGridVoltageGuard.Status.NO_TELEMETRY,
                 guard.inspect(null, 25_000, 0.01).status());
     }
