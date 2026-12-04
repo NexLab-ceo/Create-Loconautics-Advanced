@@ -26,12 +26,10 @@ public final class ElectricPowerReservationManager {
         STALE_POWER_DATA
     }
 
-    public record Reservation(String routeId, Set<String> sections,
-                              Set<String> components, long requestedPower) {
+    public record Reservation(String routeId, Set<String> sections, long requestedPower) {
         public Reservation {
             Objects.requireNonNull(routeId, "routeId");
             sections = Set.copyOf(Objects.requireNonNull(sections, "sections"));
-            components = Set.copyOf(Objects.requireNonNull(components, "components"));
             if (routeId.isBlank() || requestedPower < 0) {
                 throw new IllegalArgumentException("Invalid electrical reservation");
             }
@@ -40,7 +38,6 @@ public final class ElectricPowerReservationManager {
 
     private final Map<UUID, Reservation> byTrain = new HashMap<>();
     private final Map<String, Long> reservedBySection = new HashMap<>();
-    private final Map<String, Long> reservedByComponent = new HashMap<>();
 
     public synchronized Result reserve(RouteDefinition route, UUID trainId, long requestedPower,
                                        ElectrifiedRouteGuard.PowerSnapshot power,
@@ -65,7 +62,26 @@ public final class ElectricPowerReservationManager {
                     : Result.TRAIN_ALREADY_RESERVED;
         }
 
-        Set<String> components = new HashSet<>();
+        // Re-map all active reservations through the current topology. If a
+        // previously reserved section vanished, block new dispatch until the
+        // old reservation is explicitly released.
+        Map<String, Long> reservedByCurrentComponent = new HashMap<>();
+        for (Reservation reservation : byTrain.values()) {
+            Set<String> components = new HashSet<>();
+            for (String reservedSection : reservation.sections()) {
+                ElectricPowerNetwork.SectionResult current = power.snapshot().sections().get(reservedSection);
+                if (current == null || current.componentId() == null || current.componentId().isBlank()) {
+                    return Result.STALE_POWER_DATA;
+                }
+                components.add(current.componentId());
+            }
+            for (String component : components) {
+                reservedByCurrentComponent.merge(component, reservation.requestedPower(),
+                        ElectricPowerReservationManager::saturatedAdd);
+            }
+        }
+
+        Set<String> requestedComponents = new HashSet<>();
         Map<String, Long> componentHeadroom = new HashMap<>();
         for (String section : route.sections()) {
             ElectricPowerNetwork.SectionResult sectionResult = power.snapshot().sections().get(section);
@@ -86,25 +102,22 @@ public final class ElectricPowerReservationManager {
             }
 
             String component = sectionResult.componentId();
-            components.add(component);
+            requestedComponents.add(component);
             componentHeadroom.merge(component, sectionResult.remainingSupply(), Math::min);
         }
 
-        for (String component : components) {
+        for (String component : requestedComponents) {
             long componentHeadroomAfterReservations = componentHeadroom.get(component)
-                    - reservedByComponent.getOrDefault(component, 0L);
+                    - reservedByCurrentComponent.getOrDefault(component, 0L);
             if (componentHeadroomAfterReservations < requestedPower) {
                 return Result.INSUFFICIENT_POWER;
             }
         }
 
-        Reservation reservation = new Reservation(route.id(), route.sections(), components, requestedPower);
+        Reservation reservation = new Reservation(route.id(), route.sections(), requestedPower);
         byTrain.put(trainId, reservation);
         for (String section : route.sections()) {
             reservedBySection.merge(section, requestedPower, ElectricPowerReservationManager::saturatedAdd);
-        }
-        for (String component : components) {
-            reservedByComponent.merge(component, requestedPower, ElectricPowerReservationManager::saturatedAdd);
         }
         return Result.RESERVED;
     }
@@ -118,9 +131,6 @@ public final class ElectricPowerReservationManager {
         for (String section : reservation.sections()) {
             subtractReservation(reservedBySection, section, reservation.requestedPower());
         }
-        for (String component : reservation.components()) {
-            subtractReservation(reservedByComponent, component, reservation.requestedPower());
-        }
         return true;
     }
 
@@ -132,14 +142,27 @@ public final class ElectricPowerReservationManager {
         return reservedBySection.getOrDefault(sectionId, 0L);
     }
 
-    public synchronized long reservedPowerForComponent(String componentId) {
-        return reservedByComponent.getOrDefault(componentId, 0L);
+    public synchronized long reservedPowerForComponent(
+            String componentId, ElectrifiedRouteGuard.PowerSnapshot power) {
+        long total = 0;
+        for (Reservation reservation : byTrain.values()) {
+            Set<String> components = new HashSet<>();
+            for (String section : reservation.sections()) {
+                ElectricPowerNetwork.SectionResult result = power.snapshot().sections().get(section);
+                if (result != null && result.componentId() != null) {
+                    components.add(result.componentId());
+                }
+            }
+            if (components.contains(componentId)) {
+                total = saturatedAdd(total, reservation.requestedPower());
+            }
+        }
+        return total;
     }
 
     public synchronized void clear() {
         byTrain.clear();
         reservedBySection.clear();
-        reservedByComponent.clear();
     }
 
     private static void subtractReservation(Map<String, Long> reservations, String key, long amount) {
