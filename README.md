@@ -23,7 +23,7 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - A provider-neutral external measurement contract that preserves each mod's native units.
 - An explicit rational energy-unit converter with conservative rounding and output caps; no guessed conversion ratios.
 - An electrification-aware dispatch guard that blocks electric trains from routes with unpowered or stale electrical sections.
-- Reflection-only Power Grid terminal voltage/current telemetry adapter.
+- Reflection-only Power Grid terminal voltage-only telemetry adapter.
 - A read-only Electro Energetics train telemetry adapter and traction-readiness probe for compatible Create trains.
 - A Create: New Age generator-coil adapter that feeds a Railway Substation through an explicit conversion ratio and output cap.
 
