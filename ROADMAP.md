@@ -44,7 +44,7 @@
 - [ ] Connect CEE pantograph/contact-wire state to Loconautics traction and route occupancy.
 - [x] Evaluate persisted electrical topology on the server and publish timestamped power snapshots.
 - [x] Expose electrification-aware route requests through the interlocking runtime, gated by fresh known-train occupancy.
-- [x] Atomically reserve per-section electrical headroom so concurrent trains cannot overbook traction supply; release it when routes clear or trains are confirmed removed.
+- [x] Atomically reserve component-wide supply and per-section transfer headroom so concurrent trains cannot overbook traction supply; release it when routes clear or trains are confirmed removed.
 - [ ] Connect route requests to an in-game UI and sample train-specific electrical loads.
 - [ ] Regenerative braking and battery locomotives.
 
