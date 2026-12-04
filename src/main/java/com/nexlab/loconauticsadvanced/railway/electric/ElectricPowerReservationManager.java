@@ -3,6 +3,7 @@ package com.nexlab.loconauticsadvanced.railway.electric;
 import com.nexlab.loconauticsadvanced.railway.interlocking.RouteDefinition;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -10,8 +11,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Atomic per-train electrical capacity reservations. This prevents multiple
- * dispatch requests from all observing the same unreserved power headroom.
+ * Atomic per-train electrical capacity reservations. Both component-wide
+ * supply and per-section transfer capacity are reserved to prevent concurrent
+ * dispatch requests from overbooking a shared electrical network.
  */
 public final class ElectricPowerReservationManager {
     public enum Result {
@@ -24,10 +26,12 @@ public final class ElectricPowerReservationManager {
         STALE_POWER_DATA
     }
 
-    public record Reservation(String routeId, Set<String> sections, long requestedPower) {
+    public record Reservation(String routeId, Set<String> sections,
+                              Set<String> components, long requestedPower) {
         public Reservation {
             Objects.requireNonNull(routeId, "routeId");
             sections = Set.copyOf(Objects.requireNonNull(sections, "sections"));
+            components = Set.copyOf(Objects.requireNonNull(components, "components"));
             if (routeId.isBlank() || requestedPower < 0) {
                 throw new IllegalArgumentException("Invalid electrical reservation");
             }
@@ -36,6 +40,7 @@ public final class ElectricPowerReservationManager {
 
     private final Map<UUID, Reservation> byTrain = new HashMap<>();
     private final Map<String, Long> reservedBySection = new HashMap<>();
+    private final Map<String, Long> reservedByComponent = new HashMap<>();
 
     public synchronized Result reserve(RouteDefinition route, UUID trainId, long requestedPower,
                                        ElectrifiedRouteGuard.PowerSnapshot power,
@@ -60,6 +65,8 @@ public final class ElectricPowerReservationManager {
                     : Result.TRAIN_ALREADY_RESERVED;
         }
 
+        Set<String> components = new HashSet<>();
+        Map<String, Long> componentHeadroom = new HashMap<>();
         for (String section : route.sections()) {
             ElectricPowerNetwork.SectionResult sectionResult = power.snapshot().sections().get(section);
             if (sectionResult == null) {
@@ -68,18 +75,36 @@ public final class ElectricPowerReservationManager {
             if (sectionResult.state() != ElectricPowerNetwork.SectionState.POWERED) {
                 return Result.UNPOWERED_SECTION;
             }
+            if (sectionResult.componentId() == null || sectionResult.componentId().isBlank()) {
+                return Result.UNKNOWN_SECTION;
+            }
 
-            long available = Math.min(sectionResult.remainingPower(), sectionResult.remainingSupply());
-            long alreadyReserved = reservedBySection.getOrDefault(section, 0L);
-            if (available < alreadyReserved || available - alreadyReserved < requestedPower) {
+            long sectionHeadroom = sectionResult.remainingPower()
+                    - reservedBySection.getOrDefault(section, 0L);
+            if (sectionHeadroom < requestedPower) {
+                return Result.INSUFFICIENT_POWER;
+            }
+
+            String component = sectionResult.componentId();
+            components.add(component);
+            componentHeadroom.merge(component, sectionResult.remainingSupply(), Math::min);
+        }
+
+        for (String component : components) {
+            long componentHeadroomAfterReservations = componentHeadroom.get(component)
+                    - reservedByComponent.getOrDefault(component, 0L);
+            if (componentHeadroomAfterReservations < requestedPower) {
                 return Result.INSUFFICIENT_POWER;
             }
         }
 
-        Reservation reservation = new Reservation(route.id(), route.sections(), requestedPower);
+        Reservation reservation = new Reservation(route.id(), route.sections(), components, requestedPower);
         byTrain.put(trainId, reservation);
         for (String section : route.sections()) {
             reservedBySection.merge(section, requestedPower, ElectricPowerReservationManager::saturatedAdd);
+        }
+        for (String component : components) {
+            reservedByComponent.merge(component, requestedPower, ElectricPowerReservationManager::saturatedAdd);
         }
         return Result.RESERVED;
     }
@@ -91,12 +116,10 @@ public final class ElectricPowerReservationManager {
             return false;
         }
         for (String section : reservation.sections()) {
-            long remaining = reservedBySection.getOrDefault(section, 0L) - reservation.requestedPower();
-            if (remaining <= 0) {
-                reservedBySection.remove(section);
-            } else {
-                reservedBySection.put(section, remaining);
-            }
+            subtractReservation(reservedBySection, section, reservation.requestedPower());
+        }
+        for (String component : reservation.components()) {
+            subtractReservation(reservedByComponent, component, reservation.requestedPower());
         }
         return true;
     }
@@ -109,9 +132,23 @@ public final class ElectricPowerReservationManager {
         return reservedBySection.getOrDefault(sectionId, 0L);
     }
 
+    public synchronized long reservedPowerForComponent(String componentId) {
+        return reservedByComponent.getOrDefault(componentId, 0L);
+    }
+
     public synchronized void clear() {
         byTrain.clear();
         reservedBySection.clear();
+        reservedByComponent.clear();
+    }
+
+    private static void subtractReservation(Map<String, Long> reservations, String key, long amount) {
+        long remaining = reservations.getOrDefault(key, 0L) - amount;
+        if (remaining <= 0) {
+            reservations.remove(key);
+        } else {
+            reservations.put(key, remaining);
+        }
     }
 
     private static long saturatedAdd(long first, long second) {
