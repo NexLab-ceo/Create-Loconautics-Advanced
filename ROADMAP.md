@@ -15,7 +15,10 @@
 - [x] Derive alternative branch sections for every traversed junction as switch-lock candidates.
 - [x] Discover an in-memory route catalog for reachable signal-side pairs.
 - [x] Derive symmetric route conflicts for incompatible traversals of the same junction.
-- [ ] Persist route definitions and reserve graph paths between selected entry and exit signals.
+- [x] Atomically synchronize the live route catalog with the reservation manager.
+- [x] Reject catalog replacement when it would mutate or remove a route still reserved by a train.
+- [x] Accept route requests only for definitions present in the current discovered catalog.
+- [ ] Persist route definitions and reservation state across world restarts.
 - [ ] Add persistent interlocking controller block.
 - [ ] Add route setup and status screen.
 - [ ] Add in-world route status feedback.
