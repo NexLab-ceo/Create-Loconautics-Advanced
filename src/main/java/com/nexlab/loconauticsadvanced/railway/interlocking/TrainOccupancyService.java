@@ -4,6 +4,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.function.Consumer;
 
 /**
  * Server-side freshness gate for train occupancy. A failed or delayed scan
@@ -20,6 +23,7 @@ public final class TrainOccupancyService {
     private final long maximumSnapshotAgeTicks;
     private long lastSnapshotTick = Long.MIN_VALUE;
     private Set<UUID> knownTrains = Set.of();
+    private Consumer<UUID> trainRemovalListener = ignored -> { };
 
     public TrainOccupancyService(RouteReservationManager reservations, long maximumSnapshotAgeTicks) {
         this.reservations = Objects.requireNonNull(reservations, "reservations");
@@ -34,8 +38,23 @@ public final class TrainOccupancyService {
     public synchronized boolean publishSnapshot(long serverTick, Map<UUID, Set<String>> trainSections) {
         Objects.requireNonNull(trainSections, "trainSections");
         if (serverTick < 0 || serverTick <= lastSnapshotTick) return false;
+        if (!isStructurallyValid(trainSections)) return false;
+
+        Set<UUID> nextTrains = Set.copyOf(trainSections.keySet());
+        Set<UUID> removedTrains = new HashSet<>(knownTrains);
+        removedTrains.removeAll(nextTrains);
+        if (!removedTrains.isEmpty()) {
+            for (UUID removed : removedTrains) {
+                reservations.releaseAll(removed);
+                trainRemovalListener.accept(removed);
+            }
+            Set<UUID> remainingKnown = new HashSet<>(knownTrains);
+            remainingKnown.removeAll(removedTrains);
+            knownTrains = Set.copyOf(remainingKnown);
+        }
+
         if (!reservations.updateAllTrainOccupancy(trainSections)) return false;
-        knownTrains = Set.copyOf(trainSections.keySet());
+        knownTrains = nextTrains;
         lastSnapshotTick = serverTick;
         return true;
     }
@@ -64,8 +83,28 @@ public final class TrainOccupancyService {
     public synchronized void clearAfterConfirmedRemoval(UUID trainId) {
         UUID removed = Objects.requireNonNull(trainId, "trainId");
         reservations.releaseAll(removed);
-        java.util.HashSet<UUID> remaining = new java.util.HashSet<>(knownTrains);
+        Set<UUID> remaining = new HashSet<>(knownTrains);
         remaining.remove(removed);
         knownTrains = Set.copyOf(remaining);
+        trainRemovalListener.accept(removed);
+    }
+
+    public synchronized void setTrainRemovalListener(Consumer<UUID> listener) {
+        trainRemovalListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    private static boolean isStructurallyValid(Map<UUID, Set<String>> snapshot) {
+        Map<String, UUID> sectionOwners = new HashMap<>();
+        for (Map.Entry<UUID, Set<String>> entry : snapshot.entrySet()) {
+            UUID trainId = entry.getKey();
+            Set<String> sections = entry.getValue();
+            if (trainId == null || sections == null) return false;
+            for (String section : sections) {
+                if (section == null || section.isBlank()) return false;
+                UUID previous = sectionOwners.putIfAbsent(section, trainId);
+                if (previous != null && !previous.equals(trainId)) return false;
+            }
+        }
+        return true;
     }
 }
