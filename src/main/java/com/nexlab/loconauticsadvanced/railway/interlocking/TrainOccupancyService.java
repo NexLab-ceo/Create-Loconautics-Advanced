@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  */
 public final class TrainOccupancyService {
     public enum RequestResult {
-        RESERVED, ALREADY_OWNED, UNKNOWN_ROUTE, ROUTE_CONFLICT, SECTION_OCCUPIED,
+        READY, RESERVED, ALREADY_OWNED, UNKNOWN_ROUTE, ROUTE_CONFLICT, SECTION_OCCUPIED,
         OCCUPANCY_STALE, TRAIN_NOT_PRESENT
     }
 
@@ -65,11 +65,17 @@ public final class TrainOccupancyService {
                 && serverTick - lastSnapshotTick <= maximumSnapshotAgeTicks;
     }
 
-    public synchronized RequestResult requestRoute(String routeId, UUID trainId, long serverTick) {
+    public synchronized RequestResult validateRouteRequest(UUID trainId, long serverTick) {
         if (!hasFreshSnapshot(serverTick)) return RequestResult.OCCUPANCY_STALE;
         if (!knownTrains.contains(Objects.requireNonNull(trainId, "trainId"))) {
             return RequestResult.TRAIN_NOT_PRESENT;
         }
+        return RequestResult.READY;
+    }
+
+    public synchronized RequestResult requestRoute(String routeId, UUID trainId, long serverTick) {
+        RequestResult validation = validateRouteRequest(trainId, serverTick);
+        if (validation != RequestResult.READY) return validation;
         return switch (reservations.reserve(routeId, trainId)) {
             case RESERVED -> RequestResult.RESERVED;
             case ALREADY_OWNED -> RequestResult.ALREADY_OWNED;
