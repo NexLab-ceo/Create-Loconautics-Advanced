@@ -81,7 +81,7 @@ class ElectrifiedRouteGuardTest {
                 "section-a", powered(), "section-b", powered()
         ), 95);
 
-        assertTrue(guard.check(route, snapshot, 100, 20, true).allowed());
+        assertTrue(guard.check(route, snapshot, 100, 20, 10, true).allowed());
     }
 
     private static ElectrifiedRouteGuard.PowerSnapshot snapshot(
