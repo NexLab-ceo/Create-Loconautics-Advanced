@@ -48,6 +48,24 @@ class TrainOccupancyServiceTest {
         assertFalse(service.publishSnapshot(10, Map.of()));
     }
 
+    @Test void completeSnapshotRemovalReleasesRouteAndNotifiesElectricalReservations() {
+        RouteReservationManager manager = new RouteReservationManager();
+        UUID train = UUID.randomUUID();
+        manager.register(new RouteDefinition("route", Set.of("A"), Set.of()));
+        TrainOccupancyService service = new TrainOccupancyService(manager, 5);
+        java.util.List<UUID> removed = new java.util.ArrayList<>();
+        service.setTrainRemovalListener(removed::add);
+
+        assertTrue(service.publishSnapshot(1, Map.of(train, Set.of("A"))));
+        assertEquals(TrainOccupancyService.RequestResult.RESERVED,
+                service.requestRoute("route", train, 1));
+        assertTrue(service.publishSnapshot(2, Map.of()));
+
+        assertTrue(manager.ownerOfRoute("route").isEmpty());
+        assertTrue(manager.ownerOfSection("A").isEmpty());
+        assertEquals(java.util.List.of(train), removed);
+    }
+
     @Test void onlyConfirmedTrainRemovalClearsItsLocks() {
         RouteReservationManager manager = new RouteReservationManager();
         UUID train = UUID.randomUUID();
