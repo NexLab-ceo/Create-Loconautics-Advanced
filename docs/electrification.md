@@ -52,7 +52,7 @@ The Railway Substation block creates a contact section and substation record in 
 
 ## Persistence and server evaluation
 
-`RailwayElectricalSavedData` stores contact sections, feeder links and substations in the overworld SavedData file, shared across dimensions. Invalid persisted links and sources are discarded during load so broken references cannot create phantom supply. `RailwayElectricalRuntime` evaluates this topology every five server ticks and publishes a timestamped snapshot. The interlocking runtime exposes `requestRoute(...)`, which accepts the train's requested power in railway power units, checks the latest snapshot and available headroom before reserving an electric train's route.
+`RailwayElectricalSavedData` stores contact sections, feeder links and substations in the overworld SavedData file, shared across dimensions. Invalid persisted links and sources are discarded during load so broken references cannot create phantom supply. `RailwayElectricalRuntime` evaluates this topology every five server ticks and publishes a timestamped snapshot. The interlocking runtime exposes `requestRoute(...)`, which first verifies that the train is present in a fresh complete occupancy snapshot, then checks the latest electrical snapshot and available headroom before reserving an electric train's route. `ElectricPowerReservationManager` atomically reserves that headroom per section so concurrent requests cannot overbook the same supply; reservations are released when the route clears or the train is confirmed removed.
 
 ## Route dispatch interlock
 
