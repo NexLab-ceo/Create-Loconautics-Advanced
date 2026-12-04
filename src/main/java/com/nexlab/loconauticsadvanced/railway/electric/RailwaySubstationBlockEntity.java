@@ -12,12 +12,12 @@ import net.minecraft.server.level.ServerLevel;
 
 public final class RailwaySubstationBlockEntity extends BlockEntity {
     private static final int DEFAULT_VOLTAGE = 15_000;
-    private static final long DEFAULT_MAX_POWER = 100_000L;
+    private static final long DEFAULT_MAX_POWER = 0L;
 
     private String sectionId;
     private int voltage = DEFAULT_VOLTAGE;
     private long maxPower = DEFAULT_MAX_POWER;
-    private boolean enabled = true;
+    private boolean enabled = false;
 
     public RailwaySubstationBlockEntity(BlockPos pos, BlockState state) {
         this(LoconauticsAdvancedRegistries.RAILWAY_SUBSTATION_ENTITY.get(), pos, state);
@@ -66,14 +66,31 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
     }
 
     public void configure(int voltage, long maxPower, boolean enabled) {
-        if (voltage <= 0 || maxPower < 0) {
-            throw new IllegalArgumentException("Invalid substation electrical limits");
+        configure(getSectionId(), voltage, maxPower, enabled);
+    }
+
+    public void configure(String sectionId, int voltage, long maxPower, boolean enabled) {
+        if (sectionId == null || sectionId.isBlank() || voltage <= 0 || maxPower < 0) {
+            throw new IllegalArgumentException("Invalid substation configuration");
         }
+        this.sectionId = sectionId.trim();
         this.voltage = voltage;
         this.maxPower = maxPower;
         this.enabled = enabled;
         setChanged();
         registerWithNetwork();
+    }
+
+    public int getVoltage() {
+        return voltage;
+    }
+
+    public long getMaxPower() {
+        return maxPower;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
     }
 
     public void registerWithNetwork() {
