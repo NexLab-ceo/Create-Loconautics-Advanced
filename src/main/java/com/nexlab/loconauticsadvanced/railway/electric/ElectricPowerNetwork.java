@@ -123,9 +123,12 @@ public final class ElectricPowerNetwork {
                     .sorted(Comparator.comparing(Substation::id)).toList();
             int componentVoltage = byId.get(root).voltage();
             boolean hasAnySource = !componentSources.isEmpty();
-            long capacity = componentSources.stream()
-                    .filter(source -> source.voltage() == componentVoltage)
-                    .mapToLong(Substation::maxPower).sum();
+            long capacity = 0;
+            for (Substation source : componentSources) {
+                if (source.voltage() == componentVoltage) {
+                    capacity = saturatedAdd(capacity, source.maxPower());
+                }
+            }
             boolean hasMatchingSource = capacity > 0 || componentSources.stream()
                     .anyMatch(source -> source.voltage() == componentVoltage && source.maxPower() == 0);
             boolean hasWrongVoltage = hasAnySource && componentSources.stream()
@@ -163,8 +166,8 @@ public final class ElectricPowerNetwork {
                 loadResults.put(load.trainId(), new LoadResult(state, allocated, load.requestedPower()));
             }
 
-            totalAvailable += capacity;
-            totalAllocated += componentAllocated;
+            totalAvailable = saturatedAdd(totalAvailable, capacity);
+            totalAllocated = saturatedAdd(totalAllocated, componentAllocated);
             for (String id : component) {
                 Section section = byId.get(id);
                 List<Substation> localOrConnectedSources = componentSources;
@@ -195,6 +198,11 @@ public final class ElectricPowerNetwork {
         }
         result.sort(String::compareTo);
         return result;
+    }
+
+    private static long saturatedAdd(long first, long second) {
+        if (second > Long.MAX_VALUE - first) return Long.MAX_VALUE;
+        return first + second;
     }
 
     private static void requireKnown(Map<String, Section> sections, String id) {
