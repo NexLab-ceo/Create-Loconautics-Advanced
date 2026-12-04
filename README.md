@@ -18,6 +18,7 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - A Java-only railway power model with substations, voltage-aware contact sections, feeder isolators and priority-based locomotive load allocation.
 - Optional electricity-mod detection for Create: Power Grid, Create: New Age and Create: Electro Energetics.
 - A provider-neutral external measurement contract that preserves each mod's native units.
+- An explicit rational energy-unit converter with conservative rounding and output caps; no guessed conversion ratios.
 - Reflection-only Power Grid terminal voltage/current telemetry adapter.
 - A read-only Electro Energetics train telemetry adapter for objects exposing its train extension.
 - A Create: New Age generator-coil adapter that drains generated energy through its native hook without treating it as watts.
