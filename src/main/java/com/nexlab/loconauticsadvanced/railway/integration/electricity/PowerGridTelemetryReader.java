@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * Optional, reflection-only bridge to Create: Power Grid.
  *
- * Reads the solved voltage/current at the external terminals of a Power Grid
+ * Reads the solved voltage-only at the external terminals of a Power Grid
  * electric block entity. It never loads Power Grid classes unless the mod is
  * present, and it does not mutate or join the external electrical network.
  */
