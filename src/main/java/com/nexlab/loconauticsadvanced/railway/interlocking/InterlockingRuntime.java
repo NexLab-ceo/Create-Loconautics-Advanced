@@ -17,6 +17,10 @@ public final class InterlockingRuntime {
     private static final TrainOccupancyService OCCUPANCY = new TrainOccupancyService(RESERVATIONS, 20);
     private static final ElectrifiedDispatchService DISPATCH =
             new ElectrifiedDispatchService(new com.nexlab.loconauticsadvanced.railway.electric.ElectrifiedRouteGuard());
+    static {
+        OCCUPANCY.setTrainRemovalListener(DISPATCH::releaseTrainPower);
+    }
+
     private static volatile CreateRailwayGraphSnapshotReader.Snapshot latestGraphSnapshot;
     private static volatile RailwayRouteCatalog.Catalog latestRouteCatalog;
 
@@ -37,6 +41,11 @@ public final class InterlockingRuntime {
         long tick = server.overworld().getGameTime();
         ElectrifiedRouteGuard.PowerSnapshot power = RailwayElectricalRuntime.latestSnapshot().orElse(null);
         return DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20, requestedPower, electricTraction);
+    }
+
+    /** Releases both track and electrical reservations when a train clears its route. */
+    public static boolean releaseRoute(String routeId, java.util.UUID trainId) {
+        return DISPATCH.releaseRoute(RESERVATIONS, routeId, trainId);
     }
 
     /** Last complete Create graph snapshot; empty until the first successful scan. */
