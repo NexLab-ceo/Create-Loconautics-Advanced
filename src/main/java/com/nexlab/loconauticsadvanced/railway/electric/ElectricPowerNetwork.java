@@ -85,7 +85,8 @@ public final class ElectricPowerNetwork {
         for (Link link : links) {
             requireKnown(byId, link.firstSection());
             requireKnown(byId, link.secondSection());
-            if (link.enabled() && byId.get(link.firstSection()).enabled() && byId.get(link.secondSection()).enabled()) {
+            if (link.enabled() && byId.get(link.firstSection()).enabled() && byId.get(link.secondSection()).enabled()
+                    && byId.get(link.firstSection()).voltage() == byId.get(link.secondSection()).voltage()) {
                 adjacency.get(link.firstSection()).add(link.secondSection());
                 adjacency.get(link.secondSection()).add(link.firstSection());
             }
