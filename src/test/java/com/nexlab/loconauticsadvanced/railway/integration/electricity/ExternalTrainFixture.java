@@ -4,11 +4,11 @@ import com.george_vi.electroenergetics.mixin_interfaces.ICEETrainExtension;
 
 import java.util.UUID;
 
-final class ExternalTrainFixture implements ICEETrainExtension {
+public final class ExternalTrainFixture implements ICEETrainExtension {
     private final UUID id;
     private final Data data;
 
-    ExternalTrainFixture(UUID id, double voltage, double current, double charge, int accumulators) {
+    public ExternalTrainFixture(UUID id, double voltage, double current, double charge, int accumulators) {
         this.id = id;
         this.data = new Data(voltage, current, charge, accumulators, false);
     }
