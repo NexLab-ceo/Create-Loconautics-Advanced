@@ -96,6 +96,18 @@ class ElectricPowerNetworkTest {
         assertEquals(ElectricPowerNetwork.LoadState.POWERED, result.trainLoads().get(trainA).state());
     }
 
+    @Test void zeroOutputSubstationDoesNotMarkSectionPowered() {
+        var result = network.evaluate(
+                List.of(new ElectricPowerNetwork.Section("A", 25000, 800, true)),
+                List.of(),
+                List.of(new ElectricPowerNetwork.Substation("grid", "A", 25000, 0, true)),
+                List.of(new ElectricPowerNetwork.TrainLoad(trainA, "A", 300, 0))
+        );
+
+        assertEquals(ElectricPowerNetwork.SectionState.NO_SUPPLY, result.sections().get("A").state());
+        assertEquals(ElectricPowerNetwork.LoadState.NO_SUPPLY, result.trainLoads().get(trainA).state());
+    }
+
     @Test void unknownSectionsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> network.evaluate(sections(), List.of(),
                 List.of(new ElectricPowerNetwork.Substation("grid", "missing", 25000, 1000, true)), List.of()));
