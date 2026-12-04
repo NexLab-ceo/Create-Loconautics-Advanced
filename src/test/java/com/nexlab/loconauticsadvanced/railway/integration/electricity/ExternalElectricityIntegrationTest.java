@@ -3,6 +3,7 @@ package com.nexlab.loconauticsadvanced.railway.integration.electricity;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.UUID;
 import org.antarcticgardens.cna.content.electricity.generation.coil.GeneratorCoilBlockEntity;
 
 class ExternalElectricityIntegrationTest {
@@ -57,6 +58,21 @@ class ExternalElectricityIntegrationTest {
                 ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
                 0, 1, 100
         ));
+    }
+
+    @Test
+    void electroEnergeticsAdapterReadsOnlyCompatibleTrainObjects() {
+        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000123");
+        ExternalTrainFixture train = new ExternalTrainFixture(id, 25000, 12.5, 400, 2);
+
+        var reading = ElectroEnergeticsTrainReader.readTrain(train).orElseThrow();
+
+        assertEquals(id, reading.trainId());
+        assertEquals(25000, reading.voltage());
+        assertEquals(12.5, reading.current());
+        assertEquals(400, reading.accumulatorCharge());
+        assertEquals(2, reading.accumulatorCount());
+        assertTrue(ElectroEnergeticsTrainReader.readTrain(new Object()).isEmpty());
     }
 
     @Test
