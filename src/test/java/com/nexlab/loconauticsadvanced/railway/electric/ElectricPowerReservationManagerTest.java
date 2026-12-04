@@ -48,7 +48,7 @@ class ElectricPowerReservationManagerTest {
     void stalePowerSnapshotCannotReserveCapacity() {
         assertEquals(ElectricPowerReservationManager.Result.STALE_POWER_DATA,
                 manager.reserve(route, trainA, 10, snapshot(100, 100, 1), 50, 20));
-        assertTrue(manager.reservationForTrain(trainA).isEmpty());
+        assertTrue(manager.reservationFor(trainA).isEmpty());
     }
 
     private static ElectrifiedRouteGuard.PowerSnapshot snapshot(
