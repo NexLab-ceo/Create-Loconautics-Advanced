@@ -39,6 +39,7 @@
 - [x] CEE traction-readiness probe for overhead voltage, charged accumulators and creative sources.
 - [x] New Age generator-coil output adapter connected to Railway Substation through an explicit rational conversion and output cap.
 - [ ] Verify New Age generator hook against the exact upstream release and cover other source types.
+- [ ] Export railway power to New Age motors/consumers through the supported New Age energy network API.
 - [ ] Power Grid circuit connector and electrical distribution UI.
 - [ ] Extract the Create Train instance from Loconautics/Sable wrappers and verify CEE mixin compatibility.
 - [ ] Connect CEE pantograph/contact-wire state to Loconautics traction and route occupancy.
