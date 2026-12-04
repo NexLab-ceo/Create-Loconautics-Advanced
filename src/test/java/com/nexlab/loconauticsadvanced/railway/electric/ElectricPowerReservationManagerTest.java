@@ -46,6 +46,18 @@ class ElectricPowerReservationManagerTest {
     }
 
     @Test
+    void existingReservationIsRecheckedWhenLiveSupplyDrops() {
+        var healthy = snapshot(100, 100, 50);
+        var reduced = snapshot(100, 50, 51);
+
+        assertEquals(ElectricPowerReservationManager.Result.RESERVED,
+                manager.reserve(route, trainA, 70, healthy, 50, 20));
+        assertEquals(ElectricPowerReservationManager.Result.INSUFFICIENT_POWER,
+                manager.reserve(route, trainA, 70, reduced, 51, 20));
+        assertTrue(manager.reservationFor(trainA).isPresent());
+    }
+
+    @Test
     void topologyMergeCannotHideExistingComponentReservations() {
         var beforeMerge = snapshotWithComponents("component-a", "component-b", 100, 100, 50);
         var afterMerge = snapshotWithComponents("merged", "merged", 100, 100, 51);
