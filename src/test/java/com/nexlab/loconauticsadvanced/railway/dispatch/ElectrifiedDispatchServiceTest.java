@@ -83,13 +83,13 @@ class ElectrifiedDispatchServiceTest {
 
     private static ElectricPowerNetwork.SectionResult powered() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100, 100
+                ElectricPowerNetwork.SectionState.POWERED, "grid", 100, 0, 100, 100
         );
     }
 
     private static ElectricPowerNetwork.SectionResult isolated() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100, 100
+                ElectricPowerNetwork.SectionState.ISOLATED, "grid", 0, 0, 100, 100
         );
     }
 }
