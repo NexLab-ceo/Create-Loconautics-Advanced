@@ -103,6 +103,37 @@ class RouteReservationManagerTest {
         assertEquals(trainA, manager.ownerOfSection("A").orElseThrow());
     }
 
+    @Test void catalogSynchronizationReplacesRoutesAtomically() {
+        assertTrue(manager.synchronizeRoutes(Set.of(
+                new RouteDefinition("new_route", Set.of("N1", "N2"), Set.of())
+        )));
+        assertEquals(RouteReservationManager.Result.UNKNOWN_ROUTE, manager.reserve("main_to_platform", trainA));
+        assertEquals(RouteReservationManager.Result.RESERVED, manager.reserve("new_route", trainA));
+    }
+
+    @Test void catalogSynchronizationRejectsRemovalOfReservedRouteWithoutPartialChanges() {
+        manager.reserve("main_to_platform", trainA);
+        assertFalse(manager.synchronizeRoutes(Set.of(
+                new RouteDefinition("replacement", Set.of("R"), Set.of())
+        )));
+        assertEquals(RouteReservationManager.Result.ALREADY_OWNED,
+                manager.reserve("main_to_platform", trainA));
+        assertEquals(RouteReservationManager.Result.UNKNOWN_ROUTE,
+                manager.reserve("replacement", trainB));
+    }
+
+    @Test void catalogSynchronizationRejectsChangedReservedRouteWithoutPartialChanges() {
+        manager.reserve("main_to_platform", trainA);
+        assertFalse(manager.synchronizeRoutes(Set.of(
+                new RouteDefinition("main_to_platform", Set.of("X"), Set.of()),
+                new RouteDefinition("replacement", Set.of("R"), Set.of())
+        )));
+        assertEquals(RouteReservationManager.Result.SECTION_OCCUPIED,
+                manager.reserve("platform_to_siding", trainB));
+        assertEquals(RouteReservationManager.Result.UNKNOWN_ROUTE,
+                manager.reserve("replacement", trainB));
+    }
+
     @Test void routeCannotBeReconfiguredWhileReserved() {
         manager.reserve("main_to_platform", trainA);
         assertThrows(IllegalStateException.class, () ->
