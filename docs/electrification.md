@@ -32,7 +32,7 @@ ElectroEnergeticsTrainReader reads the CEE train extension's reported voltage, c
 
 ### New Age
 
-New Age's generator-coil block entity is supported through a narrow reflection adapter for its public `takeGeneratedEnergy()` hook. The adapter drains the generator's pending output and reports it in New Age native energy units. It does not reinterpret those units as watts, nor does it treat rotational stress or solar/reactor heat as electricity. Other New Age sources still need their own verified adapters.
+New Age's generator-coil block entity is supported through a narrow reflection adapter for its public `takeGeneratedEnergy()` hook. A Railway Substation can be linked to a generator position with an explicit rational conversion ratio; the substation drains the generator buffer every server tick, aggregates output for the network evaluation interval, applies a hard output cap and publishes the converted supply. New Age values are never silently reinterpreted as watts. The link currently has a code-level configuration API but no in-game screen. Other New Age sources still need their own verified adapters.
 
 ## Integration architecture
 
@@ -40,7 +40,7 @@ These mods have different electrical models. We must not add their output togeth
 
 ## Deliberate boundaries
 
-The Railway Substation block creates a contact section and substation record in world data. It is disabled with zero output by default, so it cannot create phantom power before a real external source is connected. The Feeder Isolator stores a persistent link between two configured sections; right-clicking opens or closes that link. Both blocks currently use simple placeholder models and do not yet have configuration screens. Contact wires, poles, transformers, pantographs and locomotive motors are not registered yet. The next steps are:
+The Railway Substation block creates a contact section and substation record in world data. It is disabled with zero output by default, so it cannot create phantom power before a real external source is connected. It now has a server ticker that can pull the New Age generator-coil output adapter through an explicit conversion profile. The Feeder Isolator stores a persistent link between two configured sections; right-clicking opens or closes that link. Both blocks currently use simple placeholder models and do not yet have configuration screens. Contact wires, poles, transformers, pantographs and locomotive motors are not registered yet. The next steps are:
 1. Verify the New Age generator adapter against the exact upstream 1.21.1 release and add adapters for any other electrical source types.
 2. Extract the underlying Create Train from Loconautics/Sable wrappers, then confirm CEE mixin compatibility before enabling traction control.
 3. Add a Power Grid connector/device bridge only through its supported circuit API.
