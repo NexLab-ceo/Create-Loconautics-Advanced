@@ -34,7 +34,7 @@
 - [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
 - [x] Native-unit external electricity sample contract; provider values are never silently combined.
 - [x] Explicit rational unit converter with floor rounding and a hard output cap; no implicit conversion ratio.
-- [x] Read-only Power Grid terminal voltage/current adapter.
+- [x] Read-only Power Grid terminal voltage-only adapter.
 - [x] Read-only Electro Energetics train adapter for objects exposing CEE's extension interface.
 - [x] CEE traction-readiness probe for overhead voltage, charged accumulators and creative sources.
 - [x] New Age generator-coil output adapter connected to Railway Substation through an explicit rational conversion and output cap.
