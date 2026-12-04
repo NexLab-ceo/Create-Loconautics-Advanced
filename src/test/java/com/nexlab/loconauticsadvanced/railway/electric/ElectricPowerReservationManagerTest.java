@@ -54,7 +54,7 @@ class ElectricPowerReservationManagerTest {
     private static ElectrifiedRouteGuard.PowerSnapshot snapshot(
             long remainingSectionPower, long remainingSupply, long tick) {
         ElectricPowerNetwork.SectionResult result = new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 0,
+                ElectricPowerNetwork.SectionState.POWERED, "grid", 100, 0,
                 remainingSectionPower, remainingSupply
         );
         return new ElectrifiedRouteGuard.PowerSnapshot(
