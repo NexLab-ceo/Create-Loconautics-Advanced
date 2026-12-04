@@ -54,7 +54,7 @@ class ElectrifiedRouteGuardTest {
         ElectrifiedRouteGuard.PowerSnapshot snapshot = snapshot(Map.of(
                 "section-a", powered(),
                 "section-b", new ElectricPowerNetwork.SectionResult(
-                        ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100, 100
+                        ElectricPowerNetwork.SectionState.ISOLATED, "grid", 0, 0, 100, 100
                 )
         ), 95);
 
@@ -65,7 +65,7 @@ class ElectrifiedRouteGuardTest {
     @Test
     void electricTrainIsBlockedWhenRemainingSupplyIsTooSmall() {
         ElectricPowerNetwork.SectionResult limited = new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 95, 100, 5
+                ElectricPowerNetwork.SectionState.POWERED, "grid", 100, 95, 100, 5
         );
         ElectrifiedRouteGuard.PowerSnapshot snapshot = snapshot(Map.of(
                 "section-a", limited, "section-b", powered()
@@ -93,7 +93,7 @@ class ElectrifiedRouteGuardTest {
 
     private static ElectricPowerNetwork.SectionResult powered() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100, 100
+                ElectricPowerNetwork.SectionState.POWERED, "grid", 100, 0, 100, 100
         );
     }
 }
