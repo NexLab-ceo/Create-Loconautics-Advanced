@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "loconautics_advanced:block/feeder_isolator"
+    "open=true": {
+      "model": "loconautics_advanced:block/feeder_isolator_open"
+    },
+    "open=false": {
+      "model": "loconautics_advanced:block/feeder_isolator_closed"
     }
   }
 }
