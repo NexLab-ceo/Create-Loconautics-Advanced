@@ -68,6 +68,21 @@ class ExternalElectricityIntegrationTest {
     }
 
     @Test
+    void powerGridVoltageGuardChecksToleranceWithoutInventingPower() {
+        ElectricBehaviour behaviour = new ElectricBehaviour(java.util.List.of(
+                new ElectricBehaviour.Terminal(24_900)
+        ));
+        PowerGridVoltageGuard guard = new PowerGridVoltageGuard();
+
+        assertEquals(PowerGridVoltageGuard.Status.MATCH,
+                guard.inspect(new PowerGridBlockEntityFixture(behaviour), 25_000, 0.01).status());
+        assertEquals(PowerGridVoltageGuard.Status.MISMATCH,
+                guard.inspect(new PowerGridBlockEntityFixture(behaviour), 30_000, 0.01).status());
+        assertEquals(PowerGridVoltageGuard.Status.NO_TELEMETRY,
+                guard.inspect(null, 25_000, 0.01).status());
+    }
+
+    @Test
     void electroEnergeticsAdapterReadsOnlyCompatibleTrainObjects() {
         UUID id = UUID.fromString("00000000-0000-0000-0000-000000000123");
         ExternalTrainFixture train = new ExternalTrainFixture(id, 25000, 12.5, 400, 2);
