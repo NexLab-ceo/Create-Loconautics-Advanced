@@ -31,11 +31,14 @@
 - [ ] Substation and isolator block entities.
 - [ ] Contact wires, supports and catenary placement rules.
 - [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
-- [x] Read-only Power Grid terminal voltage/current telemetry bridge.
-- [x] Read-only Electro Energetics train telemetry probe when the train exposes CEE's extension interface.
-- [ ] New Age generation/storage adapter after its supported API is verified.
+- [x] Native-unit external electricity sample contract; provider values are never silently combined.
+- [x] Read-only Power Grid terminal voltage/current adapter.
+- [x] Read-only Electro Energetics train adapter for objects exposing CEE's extension interface.
+- [x] New Age generator-coil output drain adapter using its native generation hook.
+- [ ] Verify New Age generator hook against the exact upstream release and cover other source types.
 - [ ] Power Grid circuit connector and electrical distribution UI.
-- [ ] Confirm CEE compatibility with Loconautics/Sable trains and connect traction/pantograph behavior.
+- [ ] Extract the Create Train instance from Loconautics/Sable wrappers and verify CEE mixin compatibility.
+- [ ] Connect CEE pantograph/contact-wire state to Loconautics traction and route occupancy.
 - [ ] Regenerative braking and battery locomotives.
 
 ## 0.2.0 — Signal and switch control
