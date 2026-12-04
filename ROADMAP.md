@@ -30,8 +30,12 @@
 - [ ] Persistent electrical section configuration.
 - [ ] Substation and isolator block entities.
 - [ ] Contact wires, supports and catenary placement rules.
-- [ ] Energy source adapter and electrical distribution UI.
-- [ ] Locomotive traction/pantograph integration.
+- [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
+- [x] Read-only Power Grid terminal voltage/current telemetry bridge.
+- [x] Read-only Electro Energetics train telemetry probe when the train exposes CEE's extension interface.
+- [ ] New Age generation/storage adapter after its supported API is verified.
+- [ ] Power Grid circuit connector and electrical distribution UI.
+- [ ] Confirm CEE compatibility with Loconautics/Sable trains and connect traction/pantograph behavior.
 - [ ] Regenerative braking and battery locomotives.
 
 ## 0.2.0 — Signal and switch control
