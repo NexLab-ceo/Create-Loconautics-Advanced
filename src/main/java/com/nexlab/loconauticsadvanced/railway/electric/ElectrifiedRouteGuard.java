@@ -14,7 +14,8 @@ public final class ElectrifiedRouteGuard {
         READY,
         STALE_POWER_DATA,
         UNKNOWN_SECTION,
-        UNPOWERED_SECTION
+        UNPOWERED_SECTION,
+        INSUFFICIENT_POWER
     }
 
     public record PowerSnapshot(ElectricPowerNetwork.Snapshot snapshot, long sampledAtTick) {
@@ -37,8 +38,11 @@ public final class ElectrifiedRouteGuard {
     }
 
     public Decision check(RouteDefinition route, PowerSnapshot power, long currentTick,
-                          long maxAgeTicks, boolean electricTraction) {
+                          long maxAgeTicks, long requestedPower, boolean electricTraction) {
         Objects.requireNonNull(route, "route");
+        if (requestedPower < 0) {
+            throw new IllegalArgumentException("requestedPower cannot be negative");
+        }
         if (!electricTraction) {
             return new Decision(Status.READY, null);
         }
@@ -56,6 +60,10 @@ public final class ElectrifiedRouteGuard {
                     }
                     if (result.state() != ElectricPowerNetwork.SectionState.POWERED) {
                         return new Decision(Status.UNPOWERED_SECTION, section);
+                    }
+                    if (result.remainingPower() < requestedPower
+                            || result.remainingSupply() < requestedPower) {
+                        return new Decision(Status.INSUFFICIENT_POWER, section);
                     }
                     return null;
                 })
