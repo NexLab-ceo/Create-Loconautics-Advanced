@@ -64,6 +64,16 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
                 clearNewAgeSource();
             }
         }
+        if (tag.getBoolean("HasPowerGridReference")) {
+            powerGridReferencePos = new BlockPos(
+                    tag.getInt("PowerGridX"), tag.getInt("PowerGridY"), tag.getInt("PowerGridZ")
+            );
+            powerGridTolerance = tag.getDouble("PowerGridTolerance");
+            if (!Double.isFinite(powerGridTolerance) || powerGridTolerance < 0 || powerGridTolerance > 1) {
+                powerGridReferencePos = null;
+                powerGridTolerance = 0.05;
+            }
+        }
     }
 
     @Override
