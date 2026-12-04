@@ -35,6 +35,31 @@ public final class RouteReservationManager {
         definitions.forEach(this::register);
     }
 
+    /**
+     * Atomically replaces the discovered route catalog. Existing reservations
+     * are preserved only when their route definition is unchanged; if a live
+     * route disappeared or changed, the entire replacement is rejected.
+     */
+    public synchronized boolean synchronizeRoutes(Collection<RouteDefinition> definitions) {
+        Objects.requireNonNull(definitions, "definitions");
+        Map<String, RouteDefinition> next = new HashMap<>();
+        for (RouteDefinition route : definitions) {
+            Objects.requireNonNull(route, "route");
+            if (next.putIfAbsent(route.id(), route) != null) {
+                throw new IllegalArgumentException("Duplicate route id: " + route.id());
+            }
+        }
+
+        for (String reservedRouteId : routeOwners.keySet()) {
+            RouteDefinition current = routes.get(reservedRouteId);
+            if (!Objects.equals(current, next.get(reservedRouteId))) return false;
+        }
+
+        routes.clear();
+        routes.putAll(next);
+        return true;
+    }
+
     /** Reserves all route sections atomically, or changes nothing. */
     public synchronized Result reserve(String routeId, UUID trainId) {
         Objects.requireNonNull(routeId, "routeId");
