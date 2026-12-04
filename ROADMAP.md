@@ -1,6 +1,6 @@
 # Roadmap
 
-## 0.1.0 — Advanced Interlocking
+## 0.1.0 — Advanced Interlocking foundation
 - [x] NeoForge 1.21.1 / Java 21 project foundation.
 - [x] Atomic route reservation core.
 - [x] Symmetric conflict and occupied-section checks.
@@ -20,6 +20,20 @@
 - [ ] Add route setup and status screen.
 - [ ] Add in-world route status feedback.
 
+## 0.1.1 — Railway electrification foundation
+- [x] Java-only electrical network model.
+- [x] Contact-section voltage and transfer limits.
+- [x] Feeder links and isolator behavior.
+- [x] Substation power injection.
+- [x] Deterministic locomotive power allocation by priority.
+- [x] Fail-closed handling for isolated sections, missing supply and voltage mismatch.
+- [ ] Persistent electrical section configuration.
+- [ ] Substation and isolator block entities.
+- [ ] Contact wires, supports and catenary placement rules.
+- [ ] Energy source adapter and electrical distribution UI.
+- [ ] Locomotive traction/pantograph integration.
+- [ ] Regenerative braking and battery locomotives.
+
 ## 0.2.0 — Signal and switch control
 - [ ] Route-controlled signal aspects using Loconautics/Create signal APIs.
 - [ ] Lock switches while a route is reserved.
@@ -29,10 +43,12 @@
 ## 0.3.0 — Dispatch
 - [ ] Network overview and dispatcher panel.
 - [ ] Route request queue and priorities.
+- [ ] Station stops, dwell times and schedules.
 - [ ] Optional CC: Tweaked peripheral integration.
 
 ## Safety rules
 - Unknown, conflicting or stale state must never grant a route.
 - Failed train scans never clear the previous occupancy snapshot.
+- Electrical isolation and voltage mismatch never grant traction power.
 - Keep the server authoritative; clients only display synchronized state.
 - Integrate through narrow adapters rather than duplicating Loconautics internals.
