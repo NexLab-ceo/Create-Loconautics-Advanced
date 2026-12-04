@@ -46,6 +46,18 @@ class ElectricPowerReservationManagerTest {
     }
 
     @Test
+    void topologyMergeCannotHideExistingComponentReservations() {
+        var beforeMerge = snapshotWithComponents("component-a", "component-b", 100, 100, 50);
+        var afterMerge = snapshotWithComponents("merged", "merged", 100, 100, 51);
+
+        assertEquals(ElectricPowerReservationManager.Result.RESERVED,
+                manager.reserve(route, trainA, 70, beforeMerge, 50, 20));
+        assertEquals(70, manager.reservedPowerForComponent("merged", afterMerge));
+        assertEquals(ElectricPowerReservationManager.Result.INSUFFICIENT_POWER,
+                manager.reserve(parallelRoute, trainB, 40, afterMerge, 51, 20));
+    }
+
+    @Test
     void stalePowerSnapshotCannotReserveCapacity() {
         assertEquals(ElectricPowerReservationManager.Result.STALE_POWER_DATA,
                 manager.reserve(route, trainA, 10, snapshot(100, 100, 1), 50, 20));
@@ -54,13 +66,23 @@ class ElectricPowerReservationManagerTest {
 
     private static ElectrifiedRouteGuard.PowerSnapshot snapshot(
             long remainingSectionPower, long remainingSupply, long tick) {
-        ElectricPowerNetwork.SectionResult result = new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, "grid", 100, 0,
+        return snapshotWithComponents("grid", "grid", remainingSectionPower, remainingSupply, tick);
+    }
+
+    private static ElectrifiedRouteGuard.PowerSnapshot snapshotWithComponents(
+            String componentA, String componentB, long remainingSectionPower,
+            long remainingSupply, long tick) {
+        ElectricPowerNetwork.SectionResult a = new ElectricPowerNetwork.SectionResult(
+                ElectricPowerNetwork.SectionState.POWERED, componentA, 100, 0,
+                remainingSectionPower, remainingSupply
+        );
+        ElectricPowerNetwork.SectionResult b = new ElectricPowerNetwork.SectionResult(
+                ElectricPowerNetwork.SectionState.POWERED, componentB, 100, 0,
                 remainingSectionPower, remainingSupply
         );
         return new ElectrifiedRouteGuard.PowerSnapshot(
                 new ElectricPowerNetwork.Snapshot(
-                        Map.of("A", result, "B", result, "C", result), Map.of(), 100, 0
+                        Map.of("A", a, "B", b, "C", b), Map.of(), 100, 0
                 ), tick
         );
     }
