@@ -64,8 +64,8 @@ class ExternalElectricityIntegrationTest {
     @Test
     void powerGridAdapterReadsAllExternalTerminals() {
         ElectricBehaviour behaviour = new ElectricBehaviour(java.util.List.of(
-                new ElectricBehaviour.Terminal(240, 2.5),
-                new ElectricBehaviour.Terminal(120, -1.0)
+                new ElectricBehaviour.Terminal(240),
+                new ElectricBehaviour.Terminal(120)
         ));
         PowerGridBlockEntityFixture blockEntity = new PowerGridBlockEntityFixture(behaviour);
 
