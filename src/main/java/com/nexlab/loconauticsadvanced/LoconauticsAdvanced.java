@@ -3,6 +3,7 @@ package com.nexlab.loconauticsadvanced;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import com.nexlab.loconauticsadvanced.railway.integration.electricity.ElectricityIntegrationRegistry;
 
 @Mod(LoconauticsAdvanced.MOD_ID)
 public final class LoconauticsAdvanced {
@@ -10,5 +11,6 @@ public final class LoconauticsAdvanced {
 
     public LoconauticsAdvanced(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.register(InterlockingServerEvents.class);
+        ElectricityIntegrationRegistry.logDetectedMods();
     }
 }
