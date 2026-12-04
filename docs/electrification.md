@@ -36,7 +36,7 @@ New Age's generator-coil block entity is supported through a narrow reflection a
 
 ## Integration architecture
 
-These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model. New Age buffer units and Power Grid / Electro Energetics voltage-current readings are not interchangeable. A future explicit converter must define energy-per-tick, voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
+These mods have different electrical models. We must not add their output together as if they shared one universal unit. Each adapter reports values in its native model. New Age buffer units and Power Grid / Electro Energetics voltage-current readings are not interchangeable. `NativeEnergyConverter` now provides an explicit rational conversion with floor rounding and a hard output cap; no default ratio is supplied. A future server config must define the energy-per-tick ratio, voltage, current, power limits, losses and direction. Where no safe conversion exists, the integration remains telemetry-only.
 
 ## Deliberate boundaries
 
