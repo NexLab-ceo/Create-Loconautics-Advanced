@@ -2,7 +2,9 @@ package com.nexlab.loconauticsadvanced.registry;
 
 import com.nexlab.loconauticsadvanced.LoconauticsAdvanced;
 import com.nexlab.loconauticsadvanced.railway.electric.RailwaySubstationBlock;
+import com.nexlab.loconauticsadvanced.railway.electric.FeederIsolatorBlock;
 import com.nexlab.loconauticsadvanced.railway.electric.RailwaySubstationBlockEntity;
+import com.nexlab.loconauticsadvanced.railway.electric.FeederIsolatorBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -27,6 +29,16 @@ public final class LoconauticsAdvancedRegistries {
             () -> new RailwaySubstationBlock(BlockBehaviour.Properties.of().strength(3.5F).requiresCorrectToolForDrops())
     );
 
+    public static final Supplier<Block> FEEDER_ISOLATOR = BLOCKS.register(
+            "feeder_isolator",
+            () -> new FeederIsolatorBlock(BlockBehaviour.Properties.of().strength(3.0F).requiresCorrectToolForDrops())
+    );
+
+    public static final Supplier<Item> FEEDER_ISOLATOR_ITEM = ITEMS.register(
+            "feeder_isolator",
+            () -> new BlockItem(FEEDER_ISOLATOR.get(), new Item.Properties())
+    );
+
     public static final Supplier<Item> RAILWAY_SUBSTATION_ITEM = ITEMS.register(
             "railway_substation",
             () -> new BlockItem(RAILWAY_SUBSTATION.get(), new Item.Properties())
@@ -36,6 +48,11 @@ public final class LoconauticsAdvancedRegistries {
             BLOCK_ENTITY_TYPES.register("railway_substation",
                     () -> BlockEntityType.Builder.of(RailwaySubstationBlockEntity::new,
                             RAILWAY_SUBSTATION.get()).build(null));
+
+    public static final Supplier<BlockEntityType<FeederIsolatorBlockEntity>> FEEDER_ISOLATOR_ENTITY =
+            BLOCK_ENTITY_TYPES.register("feeder_isolator",
+                    () -> BlockEntityType.Builder.of(FeederIsolatorBlockEntity::new,
+                            FEEDER_ISOLATOR.get()).build(null));
 
     private LoconauticsAdvancedRegistries() {
     }
