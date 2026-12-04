@@ -59,7 +59,7 @@ class ElectrifiedRouteGuardTest {
         ), 95);
 
         assertEquals(ElectrifiedRouteGuard.Status.UNPOWERED_SECTION,
-                guard.check(route, snapshot, 100, 20, true).status());
+                guard.check(route, snapshot, 100, 20, 10, true).status());
     }
 
     @Test
