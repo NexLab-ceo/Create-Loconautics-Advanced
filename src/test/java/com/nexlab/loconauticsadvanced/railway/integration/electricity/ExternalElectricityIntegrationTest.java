@@ -3,6 +3,7 @@ package com.nexlab.loconauticsadvanced.railway.integration.electricity;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.antarcticgardens.cna.content.electricity.generation.coil.GeneratorCoilBlockEntity;
 
 class ExternalElectricityIntegrationTest {
     @Test
@@ -56,6 +57,16 @@ class ExternalElectricityIntegrationTest {
                 ExternalElectricitySample.Unit.RAILWAY_POWER_UNIT,
                 0, 1, 100
         ));
+    }
+
+    @Test
+    void newAgeAdapterDrainsGeneratorOutputInNativeUnits() {
+        GeneratorCoilBlockEntity generator = new GeneratorCoilBlockEntity(875);
+
+        var output = NewAgeGeneratorAdapter.drainGeneratedEnergy(generator).orElseThrow();
+
+        assertEquals(875, output.nativeUnits());
+        assertEquals(0, generator.takeGeneratedEnergy());
     }
 
     @Test
