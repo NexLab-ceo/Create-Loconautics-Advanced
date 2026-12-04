@@ -43,6 +43,18 @@ class ElectrifiedDispatchServiceTest {
     }
 
     @Test
+    void powerReservationCanBeReleasedAfterTrackLockWasAlreadyCleared() {
+        RouteReservationManager reservations = manager();
+        var result = service.request(reservations, route.id(), train, route,
+                power(Map.of("a", powered(), "b", powered()), 50), 50, 20, 10, true);
+        assertEquals(ElectrifiedDispatchService.Status.RESERVED, result.status());
+
+        assertTrue(reservations.release(route.id(), train));
+        assertTrue(service.releaseRoute(reservations, route.id(), train));
+        assertEquals(0, service.powerReservations().reservedPowerForSection("a"));
+    }
+
+    @Test
     void failedTrackReservationRollsBackElectricalReservation() {
         RouteReservationManager reservations = new RouteReservationManager();
         RouteDefinition main = new RouteDefinition("main-line", Set.of("a", "b"), Set.of("other"));
