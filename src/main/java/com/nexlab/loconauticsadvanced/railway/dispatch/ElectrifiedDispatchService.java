@@ -79,7 +79,7 @@ public final class ElectrifiedDispatchService {
             return new Result(Status.ALREADY_OWNED, powerDecision, powerResult, reservationResult);
         }
 
-        if (electricTraction && powerResult == ElectricPowerReservationManager.Result.RESERVED) {
+        if (electricTraction) {
             powerReservations.release(trainId);
         }
         return new Result(Status.RESERVATION_REJECTED, powerDecision, powerResult, reservationResult);
