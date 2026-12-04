@@ -32,10 +32,11 @@ public final class InterlockingRuntime {
 
     /** Requests a route after checking fresh electrical state for electric trains. */
     public static ElectrifiedDispatchService.Result requestRoute(
-            MinecraftServer server, RouteDefinition route, java.util.UUID trainId, boolean electricTraction) {
+            MinecraftServer server, RouteDefinition route, java.util.UUID trainId,
+            long requestedPower, boolean electricTraction) {
         long tick = server.overworld().getGameTime();
         ElectrifiedRouteGuard.PowerSnapshot power = RailwayElectricalRuntime.latestSnapshot().orElse(null);
-        return DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20, electricTraction);
+        return DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20, requestedPower, electricTraction);
     }
 
     /** Last complete Create graph snapshot; empty until the first successful scan. */
