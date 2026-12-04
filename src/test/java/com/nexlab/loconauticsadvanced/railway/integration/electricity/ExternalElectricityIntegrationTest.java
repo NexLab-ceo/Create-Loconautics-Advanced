@@ -72,9 +72,11 @@ class ExternalElectricityIntegrationTest {
         var readings = new PowerGridProvider().samples(blockEntity, 80).orElseThrow();
 
         assertEquals(2, readings.size());
-        assertEquals(600, readings.get(0).power());
-        assertEquals(-120, readings.get(1).power());
-        assertEquals(ExternalElectricitySample.Unit.VOLT_AMPERE, readings.get(0).unit());
+        assertEquals(240, readings.get(0).voltage());
+        assertEquals(120, readings.get(1).voltage());
+        assertNull(readings.get(0).current());
+        assertNull(readings.get(0).power());
+        assertEquals(ExternalElectricitySample.Unit.PROVIDER_NATIVE, readings.get(0).unit());
     }
 
     @Test
