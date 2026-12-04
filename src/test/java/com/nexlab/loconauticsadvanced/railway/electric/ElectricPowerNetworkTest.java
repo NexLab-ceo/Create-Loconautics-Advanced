@@ -80,6 +80,22 @@ class ElectricPowerNetworkTest {
         assertEquals(ElectricPowerNetwork.LoadState.SECTION_LIMIT, result.trainLoads().get(trainA).state());
     }
 
+    @Test void substationCapacityAdditionSaturatesInsteadOfOverflowing() {
+        var result = network.evaluate(
+                List.of(new ElectricPowerNetwork.Section("A", 25000, Long.MAX_VALUE, true)),
+                List.of(),
+                List.of(
+                        new ElectricPowerNetwork.Substation("grid-a", "A", 25000, Long.MAX_VALUE, true),
+                        new ElectricPowerNetwork.Substation("grid-b", "A", 25000, Long.MAX_VALUE, true)
+                ),
+                List.of(new ElectricPowerNetwork.TrainLoad(trainA, "A", Long.MAX_VALUE, 0))
+        );
+
+        assertEquals(Long.MAX_VALUE, result.availablePower());
+        assertEquals(Long.MAX_VALUE, result.allocatedPower());
+        assertEquals(ElectricPowerNetwork.LoadState.POWERED, result.trainLoads().get(trainA).state());
+    }
+
     @Test void unknownSectionsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> network.evaluate(sections(), List.of(),
                 List.of(new ElectricPowerNetwork.Substation("grid", "missing", 25000, 1000, true)), List.of()));
