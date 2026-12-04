@@ -18,13 +18,13 @@ All three integrations are optional. Loconautics Advanced must still load if non
 
 | Mod | Intended role | Current bridge status |
 |---|---|---|
-| Create: Power Grid | Physics-based circuit simulation and voltage telemetry | Optional terminal telemetry reader implemented; no network mutation or locomotive load injection |
+| Create: Power Grid | Physics-based circuit simulation and voltage telemetry | Voltage-only terminal telemetry and substation voltage-compatibility guard; no current/power transfer |
 | Create: New Age | Generation, motors, solar and reactor systems | Optional generator-coil output drain implemented through its native `takeGeneratedEnergy()` hook; native units are preserved |
 | Create: Electro Energetics | Distribution, transformers and electric trains | Optional read-only train telemetry probe implemented for trains exposing CEE's ICEETrainExtension; Sable/Loconautics train compatibility is not assumed |
 
 ### Power Grid
 
-PowerGridTelemetryReader uses reflection to read terminal voltage only from a Power Grid ElectricBehaviour attached to a block entity. Power Grid's external floating terminal exposes voltage, but its inherited current accessor is not a real terminal-current measurement; the adapter therefore omits current and wattage rather than inventing them. It does not compile against Power Grid classes, change the circuit, or assume that a Power Grid circuit is interchangeable with another mod's electrical network.
+PowerGridTelemetryReader uses reflection to read terminal voltage only from a Power Grid ElectricBehaviour attached to a block entity. Power Grid's external floating terminal exposes voltage, but its inherited current accessor is not a real terminal-current measurement; the adapter therefore omits current and wattage rather than inventing them. A substation may optionally reference a Power Grid terminal; New Age output is accepted only while the observed terminal voltage matches the substation voltage within a configured tolerance. It does not compile against Power Grid classes, change the circuit, or infer current/power from voltage alone.
 
 ### Electro Energetics
 
@@ -32,7 +32,7 @@ ElectroEnergeticsTrainReader reads the CEE train extension's reported voltage, c
 
 ### New Age
 
-New Age's generator-coil block entity is supported through a narrow reflection adapter for its public `takeGeneratedEnergy()` hook. A Railway Substation can be linked to a generator position with an explicit rational conversion ratio; the substation drains the generator buffer every server tick, aggregates output for the network evaluation interval, applies a hard output cap and publishes the converted supply. New Age values are never silently reinterpreted as watts. The link currently has a code-level configuration API but no in-game screen. Other New Age sources still need their own verified adapters.
+New Age's generator-coil block entity is supported through a narrow reflection adapter for its public `takeGeneratedEnergy()` hook. A Railway Substation can be linked to a generator position with an explicit rational conversion ratio; the substation drains the generator buffer every server tick, aggregates output for the network evaluation interval, applies a hard output cap and publishes the converted supply. If a Power Grid voltage reference is configured, the source is gated off whenever the reference is missing or out of tolerance. New Age values are never silently reinterpreted as watts. The link currently has a code-level configuration API but no in-game screen. Other New Age sources still need their own verified adapters.
 
 ## Integration architecture
 
