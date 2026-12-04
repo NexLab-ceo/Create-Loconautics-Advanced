@@ -17,12 +17,14 @@ An addon for **Create: Loconautics** focused on advanced railway infrastructure,
 - Deterministic candidate route discovery and an in-memory route catalog.
 - A Java-only railway power model with substations, voltage-aware contact sections, feeder isolators and priority-based locomotive load allocation.
 - Optional electricity-mod detection for Create: Power Grid, Create: New Age and Create: Electro Energetics.
-- Reflection-only Power Grid terminal voltage/current telemetry.
-- A read-only Electro Energetics train telemetry probe for compatible train objects.
+- A provider-neutral external measurement contract that preserves each mod's native units.
+- Reflection-only Power Grid terminal voltage/current telemetry adapter.
+- A read-only Electro Energetics train telemetry adapter for objects exposing its train extension.
+- A Create: New Age generator-coil adapter that drains generated energy through its native hook without treating it as watts.
 
 The addon reads the existing Loconautics train registry and Create travelling points. It does not replace train physics or duplicate basic signals.
 
-**Current status:** the server-side occupancy bridge, route discovery foundation, electrical simulation core and first optional-mod compatibility probes are implemented. The external probes do not yet power Loconautics locomotives or merge the three mods' electrical networks. Persistent route setup, switch/signal actuation, electrical block entities, contact wires, New Age energy transfer, CEE/Sable traction compatibility and in-game UI are still pending. See [ROADMAP.md](ROADMAP.md), [docs/loconautics-integration.md](docs/loconautics-integration.md) and [docs/electrification.md](docs/electrification.md).
+**Current status:** the server-side occupancy bridge, route discovery foundation, electrical simulation core and first optional-mod compatibility probes are implemented. The external probes do not yet power Loconautics locomotives or merge the three mods' electrical networks. Persistent route setup, switch/signal actuation, electrical block entities, contact wires, Power Grid circuit participation, New Age source coverage and unit conversion, CEE/Sable traction compatibility, persistent electrification blocks and in-game UI are still pending. See [ROADMAP.md](ROADMAP.md), [docs/loconautics-integration.md](docs/loconautics-integration.md) and [docs/electrification.md](docs/electrification.md).
 
 ## Build
 Install JDK 21 and Gradle 8.12+, then run:
