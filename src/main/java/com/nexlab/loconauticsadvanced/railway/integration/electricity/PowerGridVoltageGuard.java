@@ -38,15 +38,16 @@ public final class PowerGridVoltageGuard {
 
         double tolerance = Math.max(1.0, expectedVoltage * toleranceFraction);
         Double nearest = null;
+        boolean allMatch = true;
         for (PowerGridTelemetryReader.TerminalReading terminal : terminals.get()) {
             double observed = terminal.voltage();
             if (nearest == null || Math.abs(observed - expectedVoltage) < Math.abs(nearest - expectedVoltage)) {
                 nearest = observed;
             }
-            if (Math.abs(observed - expectedVoltage) <= tolerance) {
-                return new Decision(Status.MATCH, expectedVoltage, observed);
+            if (Math.abs(observed - expectedVoltage) > tolerance) {
+                allMatch = false;
             }
         }
-        return new Decision(Status.MISMATCH, expectedVoltage, nearest);
+        return new Decision(allMatch ? Status.MATCH : Status.MISMATCH, expectedVoltage, nearest);
     }
 }
