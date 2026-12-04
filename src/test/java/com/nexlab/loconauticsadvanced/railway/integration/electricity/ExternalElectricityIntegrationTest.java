@@ -93,6 +93,27 @@ class ExternalElectricityIntegrationTest {
     }
 
     @Test
+    void electroEnergeticsTractionGuardAcceptsWireAndBatteryPower() {
+        ElectroEnergeticsTractionGuard guard = new ElectroEnergeticsTractionGuard();
+        ExternalTrainFixture wireTrain = new ExternalTrainFixture(
+                UUID.fromString("00000000-0000-0000-0000-000000000124"), 25000, 5, 0, 0
+        );
+        ExternalTrainFixture batteryTrain = new ExternalTrainFixture(
+                UUID.fromString("00000000-0000-0000-0000-000000000125"), 0, 0, 250, 1
+        );
+        ExternalTrainFixture unpoweredTrain = new ExternalTrainFixture(
+                UUID.fromString("00000000-0000-0000-0000-000000000126"), 0, 0, 0, 0
+        );
+
+        assertTrue(guard.inspect(wireTrain).ready());
+        assertTrue(guard.inspect(batteryTrain).ready());
+        assertEquals(ElectroEnergeticsTractionGuard.Status.NO_TRACTION_SOURCE,
+                guard.inspect(unpoweredTrain).status());
+        assertEquals(ElectroEnergeticsTractionGuard.Status.INCOMPATIBLE_TRAIN,
+                guard.inspect(new Object()).status());
+    }
+
+    @Test
     void newAgeAdapterDrainsGeneratorOutputInNativeUnits() {
         GeneratorCoilBlockEntity generator = new GeneratorCoilBlockEntity(875);
 
