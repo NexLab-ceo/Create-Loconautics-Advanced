@@ -114,7 +114,14 @@ public final class RailwaySubstationBlockEntity extends BlockEntity {
         if (sectionId == null || sectionId.isBlank() || voltage <= 0 || sectionTransferLimit < 0) {
             throw new IllegalArgumentException("Invalid substation configuration");
         }
-        this.sectionId = sectionId.trim();
+        String previousSectionId = getSectionId();
+        String nextSectionId = sectionId.trim();
+        if (!previousSectionId.equals(nextSectionId) && level instanceof ServerLevel serverLevel) {
+            RailwayElectricalSavedData data = RailwayElectricalSavedData.get(serverLevel.getServer());
+            data.removeSubstation("substation:" + previousSectionId);
+            data.removeSection(previousSectionId);
+        }
+        this.sectionId = nextSectionId;
         this.voltage = voltage;
         this.sectionTransferLimit = sectionTransferLimit;
         this.enabled = enabled;
