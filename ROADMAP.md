@@ -28,7 +28,8 @@
 - [x] Deterministic locomotive power allocation by priority.
 - [x] Fail-closed handling for isolated sections, missing supply and voltage mismatch.
 - [x] Persist electrical sections, feeder links and substations in world SavedData.
-- [ ] Substation and isolator block entities.
+- [x] Railway Substation block and persistent block entity; disabled by default until a real source is connected.
+- [ ] Feeder isolator block and block entity.
 - [ ] Contact wires, supports and catenary placement rules.
 - [x] Optional-mod discovery for Power Grid, New Age and Electro Energetics.
 - [x] Native-unit external electricity sample contract; provider values are never silently combined.
