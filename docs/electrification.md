@@ -24,7 +24,7 @@ All three integrations are optional. Loconautics Advanced must still load if non
 
 ### Power Grid
 
-PowerGridTelemetryReader uses reflection to read terminal voltage only from a Power Grid ElectricBehaviour attached to a block entity. It does not compile against Power Grid classes, change the circuit, or assume that a Power Grid circuit is interchangeable with another mod's electrical network.
+PowerGridTelemetryReader uses reflection to read terminal voltage only from a Power Grid ElectricBehaviour attached to a block entity. Power Grid's external floating terminal exposes voltage, but its inherited current accessor is not a real terminal-current measurement; the adapter therefore omits current and wattage rather than inventing them. It does not compile against Power Grid classes, change the circuit, or assume that a Power Grid circuit is interchangeable with another mod's electrical network.
 
 ### Electro Energetics
 
