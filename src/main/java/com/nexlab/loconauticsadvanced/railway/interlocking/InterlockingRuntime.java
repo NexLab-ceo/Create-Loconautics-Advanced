@@ -49,6 +49,13 @@ public final class InterlockingRuntime {
             MinecraftServer server, RouteDefinition route, java.util.UUID trainId,
             long requestedPower, boolean electricTraction) {
         long tick = server.overworld().getGameTime();
+        if (route == null) {
+            return new RouteRequestResult(TrainOccupancyService.RequestResult.UNKNOWN_ROUTE, null);
+        }
+        RailwayRouteCatalog.Catalog catalog = routeCatalog().orElse(null);
+        if (catalog == null || !route.equals(catalog.definitions().get(route.id()))) {
+            return new RouteRequestResult(TrainOccupancyService.RequestResult.UNKNOWN_ROUTE, null);
+        }
         TrainOccupancyService.RequestResult occupancyResult = OCCUPANCY.validateRouteRequest(trainId, tick);
         if (occupancyResult != TrainOccupancyService.RequestResult.READY) {
             return new RouteRequestResult(occupancyResult, null);
@@ -74,17 +81,19 @@ public final class InterlockingRuntime {
      * Discovers route definitions on demand from the last complete graph snapshot.
      * The catalog is invalidated whenever a newer graph snapshot is published.
      */
-    public static Optional<RailwayRouteCatalog.Catalog> routeCatalog() {
+    public static synchronized Optional<RailwayRouteCatalog.Catalog> routeCatalog() {
         CreateRailwayGraphSnapshotReader.Snapshot snapshot = latestGraphSnapshot;
         if (snapshot == null) return Optional.empty();
-        RailwayRouteCatalog.Catalog catalog = latestRouteCatalog;
-        if (catalog != null) return Optional.of(catalog);
-        synchronized (InterlockingRuntime.class) {
-            if (latestRouteCatalog == null) {
-                latestRouteCatalog = RailwayRouteCatalog.discover(snapshot);
+        if (latestRouteCatalog == null) {
+            RailwayRouteCatalog.Catalog discovered = RailwayRouteCatalog.discover(snapshot);
+            if (!RESERVATIONS.synchronizeRoutes(discovered.definitions().values())) {
+                // A topology change invalidated a route still held by a train.
+                // Keep all old locks and fail closed until the train clears it.
+                return Optional.empty();
             }
-            return Optional.of(latestRouteCatalog);
+            latestRouteCatalog = discovered;
         }
+        return Optional.of(latestRouteCatalog);
     }
 
     public static void serverTick(MinecraftServer server) {
@@ -96,8 +105,10 @@ public final class InterlockingRuntime {
         }
         if (tick % GRAPH_SNAPSHOT_INTERVAL_TICKS == 0) {
             CreateRailwayGraphSnapshotReader.readSnapshot().ifPresent(snapshot -> {
-                latestGraphSnapshot = snapshot;
-                latestRouteCatalog = null;
+                synchronized (InterlockingRuntime.class) {
+                    latestGraphSnapshot = snapshot;
+                    latestRouteCatalog = null;
+                }
             });
         }
     }
