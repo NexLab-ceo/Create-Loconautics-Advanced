@@ -92,10 +92,11 @@ public final class ElectrifiedDispatchService {
 
     public boolean releaseRoute(RouteReservationManager reservations, String routeId, UUID trainId) {
         boolean released = reservations.release(routeId, trainId);
-        if (released) {
-            powerReservations.release(trainId);
-        }
-        return released;
+        boolean powerReleased = powerReservations.reservationFor(trainId)
+                .filter(reservation -> reservation.routeId().equals(routeId))
+                .map(reservation -> powerReservations.release(trainId))
+                .orElse(false);
+        return released || powerReleased;
     }
 
     public ElectricPowerReservationManager powerReservations() {
