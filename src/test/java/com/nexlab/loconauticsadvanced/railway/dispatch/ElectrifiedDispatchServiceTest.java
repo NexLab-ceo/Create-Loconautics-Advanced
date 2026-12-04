@@ -23,7 +23,7 @@ class ElectrifiedDispatchServiceTest {
     void electricTrainCannotReserveRouteWithUnpoweredSection() {
         RouteReservationManager reservations = manager();
         var result = service.request(reservations, route.id(), train, route,
-                power(Map.of("a", powered(), "b", isolated()), 50), 50, 20, true);
+                power(Map.of("a", powered(), "b", isolated()), 50), 50, 20, 10, true);
 
         assertEquals(ElectrifiedDispatchService.Status.POWER_BLOCKED, result.status());
         assertTrue(reservations.ownerOfRoute(route.id()).isEmpty());
@@ -33,7 +33,7 @@ class ElectrifiedDispatchServiceTest {
     void electricTrainReservesRouteWhenEverySectionIsPowered() {
         RouteReservationManager reservations = manager();
         var result = service.request(reservations, route.id(), train, route,
-                power(Map.of("a", powered(), "b", powered()), 50), 50, 20, true);
+                power(Map.of("a", powered(), "b", powered()), 50), 50, 20, 10, true);
 
         assertEquals(ElectrifiedDispatchService.Status.RESERVED, result.status());
         assertEquals(train, reservations.ownerOfRoute(route.id()).orElseThrow());
@@ -43,7 +43,7 @@ class ElectrifiedDispatchServiceTest {
     void dieselTrainCanReserveWithoutElectricalSnapshot() {
         RouteReservationManager reservations = manager();
         var result = service.request(reservations, route.id(), train, route,
-                null, 50, 20, false);
+                null, 50, 20, 0, false);
 
         assertEquals(ElectrifiedDispatchService.Status.RESERVED, result.status());
     }
@@ -63,13 +63,13 @@ class ElectrifiedDispatchServiceTest {
 
     private static ElectricPowerNetwork.SectionResult powered() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100
+                ElectricPowerNetwork.SectionState.POWERED, 100, 0, 100, 100
         );
     }
 
     private static ElectricPowerNetwork.SectionResult isolated() {
         return new ElectricPowerNetwork.SectionResult(
-                ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100
+                ElectricPowerNetwork.SectionState.ISOLATED, 0, 0, 100, 100
         );
     }
 }
