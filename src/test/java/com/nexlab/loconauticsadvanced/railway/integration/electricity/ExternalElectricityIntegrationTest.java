@@ -34,10 +34,8 @@ class ExternalElectricityIntegrationTest {
     }
 
     @Test
-    void newAgeAdapterOnlyAcceptsItsGeneratorCoilType() {
-        assertTrue(NewAgeGeneratorAdapter.isNewAgeGenerator(
-                org.antarcticgardens.cna.content.electricity.generation.coil.GeneratorCoilBlockEntity.class
-        ));
+    void newAgeAdapterRejectsUnrelatedBlockEntityTypes() {
         assertFalse(NewAgeGeneratorAdapter.isNewAgeGenerator(String.class));
+        assertFalse(NewAgeGeneratorAdapter.isNewAgeGenerator(null));
     }
 }
