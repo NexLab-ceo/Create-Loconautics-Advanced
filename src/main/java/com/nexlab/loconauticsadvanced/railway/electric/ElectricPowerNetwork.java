@@ -129,8 +129,7 @@ public final class ElectricPowerNetwork {
                     capacity = saturatedAdd(capacity, source.maxPower());
                 }
             }
-            boolean hasMatchingSource = capacity > 0 || componentSources.stream()
-                    .anyMatch(source -> source.voltage() == componentVoltage && source.maxPower() == 0);
+            boolean hasMatchingSource = capacity > 0;
             boolean hasWrongVoltage = hasAnySource && componentSources.stream()
                     .noneMatch(source -> source.voltage() == componentVoltage);
 
@@ -170,7 +169,6 @@ public final class ElectricPowerNetwork {
             totalAllocated = saturatedAdd(totalAllocated, componentAllocated);
             for (String id : component) {
                 Section section = byId.get(id);
-                List<Substation> localOrConnectedSources = componentSources;
                 SectionState state = !section.enabled() ? SectionState.ISOLATED
                         : hasMatchingSource ? SectionState.POWERED
                         : hasWrongVoltage ? SectionState.VOLTAGE_MISMATCH : SectionState.NO_SUPPLY;
