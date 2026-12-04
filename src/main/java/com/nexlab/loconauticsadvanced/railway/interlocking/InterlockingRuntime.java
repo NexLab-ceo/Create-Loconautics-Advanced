@@ -34,13 +34,30 @@ public final class InterlockingRuntime {
         return OCCUPANCY;
     }
 
-    /** Requests a route after checking fresh electrical state for electric trains. */
-    public static ElectrifiedDispatchService.Result requestRoute(
+    public record RouteRequestResult(TrainOccupancyService.RequestResult occupancyResult,
+                                     ElectrifiedDispatchService.Result dispatchResult) {
+        public boolean allowed() {
+            return occupancyResult == TrainOccupancyService.RequestResult.READY
+                    && dispatchResult != null
+                    && (dispatchResult.status() == ElectrifiedDispatchService.Status.RESERVED
+                    || dispatchResult.status() == ElectrifiedDispatchService.Status.ALREADY_OWNED);
+        }
+    }
+
+    /** Requests a route only after both occupancy and electrical freshness checks pass. */
+    public static RouteRequestResult requestRoute(
             MinecraftServer server, RouteDefinition route, java.util.UUID trainId,
             long requestedPower, boolean electricTraction) {
         long tick = server.overworld().getGameTime();
+        TrainOccupancyService.RequestResult occupancyResult = OCCUPANCY.validateRouteRequest(trainId, tick);
+        if (occupancyResult != TrainOccupancyService.RequestResult.READY) {
+            return new RouteRequestResult(occupancyResult, null);
+        }
         ElectrifiedRouteGuard.PowerSnapshot power = RailwayElectricalRuntime.latestSnapshot().orElse(null);
-        return DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20, requestedPower, electricTraction);
+        ElectrifiedDispatchService.Result dispatchResult =
+                DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20,
+                        requestedPower, electricTraction);
+        return new RouteRequestResult(occupancyResult, dispatchResult);
     }
 
     /** Releases both track and electrical reservations when a train clears its route. */
