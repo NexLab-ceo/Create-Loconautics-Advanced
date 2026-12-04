@@ -7,6 +7,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class RailwaySubstationBlock extends BaseEntityBlock {
@@ -26,6 +28,19 @@ public final class RailwaySubstationBlock extends BaseEntityBlock {
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RailwaySubstationBlockEntity(
                 LoconauticsAdvancedRegistries.RAILWAY_SUBSTATION_ENTITY.get(), pos, state
+        );
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide) {
+            return null;
+        }
+        return createTickerHelper(
+                type,
+                LoconauticsAdvancedRegistries.RAILWAY_SUBSTATION_ENTITY.get(),
+                RailwaySubstationBlockEntity::serverTick
         );
     }
 
