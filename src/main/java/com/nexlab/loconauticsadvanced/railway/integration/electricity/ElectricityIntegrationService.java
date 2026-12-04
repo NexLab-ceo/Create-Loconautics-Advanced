@@ -2,6 +2,7 @@ package com.nexlab.loconauticsadvanced.railway.integration.electricity;
 
 import net.neoforged.fml.ModList;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,6 +17,14 @@ public final class ElectricityIntegrationService {
     private static final ElectroEnergeticsProvider ELECTRO_ENERGETICS = new ElectroEnergeticsProvider();
 
     private ElectricityIntegrationService() {
+    }
+
+    public static Optional<List<ExternalElectricitySample>> samplePowerGridTerminals(
+            Object blockEntity, long serverTick) {
+        if (!ModList.get().isLoaded("powergrid")) {
+            return Optional.empty();
+        }
+        return POWER_GRID.samples(blockEntity, serverTick);
     }
 
     public static Optional<ExternalElectricitySample> samplePowerGrid(Object blockEntity, long serverTick) {
