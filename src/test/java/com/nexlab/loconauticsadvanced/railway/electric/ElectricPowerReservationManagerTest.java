@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ElectricPowerReservationManagerTest {
     private final ElectricPowerReservationManager manager = new ElectricPowerReservationManager();
-    private final RouteDefinition route = new RouteDefinition("main", Set.of("A", "B"), Set.of());
+    private final RouteDefinition route = new RouteDefinition("main", Set.of("A"), Set.of());
+    private final RouteDefinition parallelRoute = new RouteDefinition("parallel", Set.of("B"), Set.of());
     private final UUID trainA = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private final UUID trainB = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
@@ -22,12 +23,12 @@ class ElectricPowerReservationManagerTest {
         assertEquals(ElectricPowerReservationManager.Result.RESERVED,
                 manager.reserve(route, trainA, 70, power, 50, 20));
         assertEquals(ElectricPowerReservationManager.Result.INSUFFICIENT_POWER,
-                manager.reserve(route, trainB, 40, power, 50, 20));
+                manager.reserve(parallelRoute, trainB, 40, power, 50, 20));
         assertEquals(70, manager.reservedPowerForSection("A"));
 
         assertTrue(manager.release(trainA));
         assertEquals(ElectricPowerReservationManager.Result.RESERVED,
-                manager.reserve(route, trainB, 40, power, 50, 20));
+                manager.reserve(parallelRoute, trainB, 40, power, 50, 20));
         assertEquals(40, manager.reservedPowerForSection("B"));
     }
 
