@@ -46,11 +46,13 @@ public final class PowerGridTelemetryReader {
                     return Optional.empty();
                 }
                 double voltage = readNumber(terminal, "getVoltage");
-                double current = readNumber(terminal, "getCurrent");
-                if (!Double.isFinite(voltage) || !Double.isFinite(current)) {
+                if (!Double.isFinite(voltage)) {
                     return Optional.empty();
                 }
-                readings.add(new TerminalReading(readings.size(), voltage, current));
+                // Power Grid's external OwnedFloatingNode exposes voltage,
+                // but its inherited current accessor is not a terminal-current
+                // measurement. Do not invent current or wattage here.
+                readings.add(new TerminalReading(readings.size(), voltage));
             }
             return readings.isEmpty() ? Optional.empty() : Optional.of(List.copyOf(readings));
         } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
@@ -81,6 +83,6 @@ public final class PowerGridTelemetryReader {
         return number.doubleValue();
     }
 
-    public record TerminalReading(int terminal, double voltage, double current) {
+    public record TerminalReading(int terminal, double voltage) {
     }
 }
