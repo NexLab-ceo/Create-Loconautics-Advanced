@@ -54,19 +54,19 @@ public final class ElectricPowerReservationManager {
         }
 
         Reservation existing = byTrain.get(trainId);
-        if (existing != null) {
-            return existing.routeId().equals(route.id())
-                    && existing.requestedPower() == requestedPower
-                    && existing.sections().equals(route.sections())
-                    ? Result.ALREADY_RESERVED
-                    : Result.TRAIN_ALREADY_RESERVED;
+        if (existing != null && !(existing.routeId().equals(route.id())
+                && existing.requestedPower() == requestedPower
+                && existing.sections().equals(route.sections()))) {
+            return Result.TRAIN_ALREADY_RESERVED;
         }
 
-        // Re-map all active reservations through the current topology. If a
-        // previously reserved section vanished, block new dispatch until the
+        // Re-map all other active reservations through the current topology.
+        // If a previously reserved section vanished, block dispatch until the
         // old reservation is explicitly released.
         Map<String, Long> reservedByCurrentComponent = new HashMap<>();
-        for (Reservation reservation : byTrain.values()) {
+        for (Map.Entry<UUID, Reservation> entry : byTrain.entrySet()) {
+            if (entry.getKey().equals(trainId)) continue;
+            Reservation reservation = entry.getValue();
             Set<String> components = new HashSet<>();
             for (String reservedSection : reservation.sections()) {
                 ElectricPowerNetwork.SectionResult current = power.snapshot().sections().get(reservedSection);
@@ -95,8 +95,14 @@ public final class ElectricPowerReservationManager {
                 return Result.UNKNOWN_SECTION;
             }
 
-            long sectionHeadroom = sectionResult.remainingPower()
-                    - reservedBySection.getOrDefault(section, 0L);
+            long sectionReservations = reservedBySection.getOrDefault(section, 0L);
+            if (existing != null && existing.sections().contains(section)) {
+                sectionReservations -= existing.requestedPower();
+            }
+            if (sectionReservations < 0) {
+                return Result.STALE_POWER_DATA;
+            }
+            long sectionHeadroom = sectionResult.remainingPower() - sectionReservations;
             if (sectionHeadroom < requestedPower) {
                 return Result.INSUFFICIENT_POWER;
             }
@@ -112,6 +118,10 @@ public final class ElectricPowerReservationManager {
             if (componentHeadroomAfterReservations < requestedPower) {
                 return Result.INSUFFICIENT_POWER;
             }
+        }
+
+        if (existing != null) {
+            return Result.ALREADY_RESERVED;
         }
 
         Reservation reservation = new Reservation(route.id(), route.sections(), requestedPower);
