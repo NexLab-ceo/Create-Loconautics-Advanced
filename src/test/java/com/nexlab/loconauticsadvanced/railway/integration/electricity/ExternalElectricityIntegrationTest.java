@@ -11,7 +11,7 @@ class ExternalElectricityIntegrationTest {
     @Test
     void rejectsNonFiniteMeasurements() {
         assertThrows(IllegalArgumentException.class, () -> new ExternalElectricitySample(
-                "powergrid", "terminal-0", Double.NaN, 1, 1,
+                "powergrid", "terminal-0", Double.NaN, 1.0, 1.0,
                 ExternalElectricitySample.Unit.VOLT_AMPERE, 10
         ));
     }
@@ -19,7 +19,7 @@ class ExternalElectricityIntegrationTest {
     @Test
     void rejectsNegativeServerTick() {
         assertThrows(IllegalArgumentException.class, () -> new ExternalElectricitySample(
-                "powergrid", "terminal-0", 120, 4, 480,
+                "powergrid", "terminal-0", 120, 4.0, 480.0,
                 ExternalElectricitySample.Unit.VOLT_AMPERE, -1
         ));
     }
