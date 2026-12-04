@@ -37,15 +37,34 @@ side, and each side's signal type).
 The adapter returns an immutable snapshot or no snapshot at all. The server
 samples it every 20 ticks and retains the last complete snapshot if a scan
 fails. It does not write to Create's graph, signal groups, or signal states.
-The adapter is currently a discovery primitive; it is not yet used for route
-construction or signal control.
+
+## Route discovery and reservation catalog
+
+RailwayPathPlanner uses deterministic breadth-first search between selected
+sides of two signals on the same Create graph. It includes both signal host
+sections in the candidate path and records each traversed junction's incoming,
+outgoing, and alternative branch sections.
+
+RailwayRouteCatalog discovers reachable signal-side pairs and derives
+symmetric conflicts for incompatible branch choices at shared junctions.
+Shared track sections are protected independently by the reservation manager's
+section locks.
+
+The server synchronizes discovered definitions into the reservation manager
+as one atomic catalog replacement. If a topology update would remove or alter
+a route that a train still owns, the replacement is rejected and the old
+reservations remain intact. Route requests also verify that the supplied
+definition exactly matches the current discovered catalog before asking the
+electrical dispatch layer to reserve it.
 
 ## Current limitations
 
-This is still not a playable route interlocking implementation. The graph
-snapshot is not yet used to discover entry-to-exit paths, determine switch
-conflicts, reserve routes, or command signals. Those stages require graph
-path algorithms, persistent route definitions, and in-game validation.
+This is a route-discovery and reservation foundation, not yet a complete
+playable interlocking system. It does not yet command Create/Loconautics signal
+aspects or switch states, and route release is not yet driven by proof that the
+entire train has cleared every protected section. Route persistence, in-game
+route setup UI, and end-to-end validation in a live Minecraft world remain
+unfinished.
 
 The adapter is intentionally fail-closed. A Loconautics internal API change
 may temporarily stop snapshots and therefore deny route requests rather than
