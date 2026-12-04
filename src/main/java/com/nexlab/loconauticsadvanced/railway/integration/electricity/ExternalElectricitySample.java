@@ -39,6 +39,7 @@ public record ExternalElectricitySample(
     public enum Unit {
         VOLT_AMPERE,
         NEW_AGE_ENERGY_UNIT,
+        RAILWAY_POWER_UNIT,
         PROVIDER_NATIVE
     }
 }
