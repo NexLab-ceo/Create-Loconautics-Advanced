@@ -1,6 +1,9 @@
 package com.nexlab.loconauticsadvanced.railway.interlocking;
 
 import com.nexlab.loconauticsadvanced.railway.integration.CreateRailwayGraphSnapshotReader;
+import com.nexlab.loconauticsadvanced.railway.electric.ElectrifiedRouteGuard;
+import com.nexlab.loconauticsadvanced.railway.electric.RailwayElectricalRuntime;
+import com.nexlab.loconauticsadvanced.railway.dispatch.ElectrifiedDispatchService;
 import com.nexlab.loconauticsadvanced.railway.integration.LoconauticsTrainSnapshotReader;
 import net.minecraft.server.MinecraftServer;
 
@@ -12,6 +15,8 @@ public final class InterlockingRuntime {
     private static final long GRAPH_SNAPSHOT_INTERVAL_TICKS = 20;
     private static final RouteReservationManager RESERVATIONS = new RouteReservationManager();
     private static final TrainOccupancyService OCCUPANCY = new TrainOccupancyService(RESERVATIONS, 20);
+    private static final ElectrifiedDispatchService DISPATCH =
+            new ElectrifiedDispatchService(new com.nexlab.loconauticsadvanced.railway.electric.ElectrifiedRouteGuard());
     private static volatile CreateRailwayGraphSnapshotReader.Snapshot latestGraphSnapshot;
     private static volatile RailwayRouteCatalog.Catalog latestRouteCatalog;
 
@@ -23,6 +28,14 @@ public final class InterlockingRuntime {
 
     public static TrainOccupancyService occupancy() {
         return OCCUPANCY;
+    }
+
+    /** Requests a route after checking fresh electrical state for electric trains. */
+    public static ElectrifiedDispatchService.Result requestRoute(
+            MinecraftServer server, RouteDefinition route, java.util.UUID trainId, boolean electricTraction) {
+        long tick = server.overworld().getGameTime();
+        ElectrifiedRouteGuard.PowerSnapshot power = RailwayElectricalRuntime.latestSnapshot().orElse(null);
+        return DISPATCH.request(RESERVATIONS, route.id(), trainId, route, power, tick, 20, electricTraction);
     }
 
     /** Last complete Create graph snapshot; empty until the first successful scan. */
@@ -48,6 +61,7 @@ public final class InterlockingRuntime {
     }
 
     public static void serverTick(MinecraftServer server) {
+        RailwayElectricalRuntime.serverTick(server);
         long tick = server.overworld().getGameTime();
         if (tick % SNAPSHOT_INTERVAL_TICKS == 0) {
             LoconauticsTrainSnapshotReader.readCompleteSnapshot().ifPresent(snapshot ->
